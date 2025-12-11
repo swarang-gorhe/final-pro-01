@@ -46,7 +46,23 @@ logging.basicConfig(format="%(asctime)s - %(levelname)s - %(message)s", level=lo
 logger = logging.getLogger(__name__)
 
 # ---------- FastAPI App ----------
-app = FastAPI()
+app = FastAPI(
+    title="Talentshire API",
+    description="Talent Assessment Platform API",
+    version="1.0.0",
+)
+
+# ---------- Request/Response Logging Middleware ----------
+import time
+
+@app.middleware("http")
+async def add_process_time_header(request, call_next):
+    start_time = time.time()
+    response = await call_next(request)
+    process_time = time.time() - start_time
+    response.headers["X-Process-Time"] = str(process_time)
+    logger.debug(f"{request.method} {request.url.path} - {response.status_code} - {process_time:.3f}s")
+    return response
 
 # ---------- CORS Configuration ----------
 # Support 3 different portals + development ports
