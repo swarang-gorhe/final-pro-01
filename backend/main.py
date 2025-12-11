@@ -923,6 +923,152 @@ def fetch_report_endpoint(report_id: uuid.UUID):
         return {"success": False, "error": "Error fetching report"}
 
 # ============================================================================
+# QUESTION ENDPOINTS (MCQ & Coding Questions from Databases)
+# ============================================================================
+
+@app.get("/api/questions/mcq")
+def get_all_mcq_questions(limit: int = 100, offset: int = 0, difficulty: str = None, language: str = None):
+    """
+    Fetch MCQ questions from PostgreSQL
+    Optional filters: difficulty (Easy, Medium, Hard), language
+    Portal: Admin & Test Setting
+    """
+    try:
+        conn = get_db_connection()
+        cur = conn.cursor()
+        
+        query = "SELECT * FROM mcq_questions WHERE 1=1"
+        params = []
+        
+        if difficulty:
+            query += " AND difficulty = %s"
+            params.append(difficulty)
+        
+        if language:
+            query += " AND language = %s"
+            params.append(language)
+        
+        query += f" LIMIT {limit} OFFSET {offset}"
+        
+        cur.execute(query, params)
+        rows = cur.fetchall()
+        cur.close()
+        conn.close()
+        
+        questions = [
+            {
+                "question_id": str(row[0]),
+                "question_text": row[1],
+                "options": {"A": row[2], "B": row[3], "C": row[4], "D": row[5]},
+                "correct_answer": row[6],
+                "difficulty": row[7],
+                "language": row[8]
+            }
+            for row in rows
+        ]
+        
+        return {"success": True, "data": {"questions": questions, "total": len(questions)}}
+    except Exception as e:
+        logger.error(f"Error fetching MCQ questions: {e}")
+        return {"success": False, "error": str(e)}
+
+@app.get("/api/questions/coding")
+def get_all_coding_questions(limit: int = 100, offset: int = 0):
+    """
+    Fetch Coding questions from MongoDB
+    Portal: Admin & Test Setting
+    """
+    try:
+        try:
+            from pymongo import MongoClient
+            client = MongoClient("mongodb://localhost:27017")
+            db = client["talentshire"]
+            coding_collection = db["coding_questions"]
+            
+            # Get total count
+            total = coding_collection.count_documents({})
+            
+            # Fetch with limit and offset
+            questions = list(coding_collection.find({}, {"_id": 1, "title": 1, "description": 1, "difficulty": 1, "language": 1, "sample_input": 1, "sample_output": 1, "constraints": 1, "labels": 1})
+                            .skip(offset)
+                            .limit(limit))
+            
+            client.close()
+            
+            # Convert ObjectId to string
+            for q in questions:
+                q["_id"] = str(q.get("_id", ""))
+            
+            return {"success": True, "data": {"questions": questions, "total": total}}
+        except Exception as e:
+            logger.warning(f"MongoDB not available, returning empty: {e}")
+            return {"success": True, "data": {"questions": [], "total": 0, "warning": "MongoDB not available"}}
+    except Exception as e:
+        logger.error(f"Error fetching coding questions: {e}")
+        return {"success": False, "error": str(e)}
+
+@app.get("/api/questions/mcq/{question_id}")
+def get_mcq_question(question_id: str):
+    """Get a specific MCQ question"""
+    try:
+        conn = get_db_connection()
+        cur = conn.cursor()
+        cur.execute("SELECT * FROM mcq_questions WHERE question_id = %s", (question_id,))
+        row = cur.fetchone()
+        cur.close()
+        conn.close()
+        
+        if not row:
+            raise HTTPException(status_code=404, detail="Question not found")
+        
+        question = {
+            "question_id": str(row[0]),
+            "question_text": row[1],
+            "options": {"A": row[2], "B": row[3], "C": row[4], "D": row[5]},
+            "correct_answer": row[6],
+            "difficulty": row[7],
+            "language": row[8]
+        }
+        
+        return {"success": True, "data": question}
+    except HTTPException:
+        raise
+    except Exception as e:
+        logger.error(f"Error fetching MCQ question: {e}")
+        return {"success": False, "error": str(e)}
+
+@app.get("/api/questions/coding/{question_id}")
+def get_coding_question(question_id: str):
+    """Get a specific Coding question from MongoDB"""
+    try:
+        from pymongo import MongoClient
+        from bson import ObjectId
+        
+        client = MongoClient("mongodb://localhost:27017")
+        db = client["talentshire"]
+        coding_collection = db["coding_questions"]
+        
+        # Try as ObjectId first, then as string
+        try:
+            question = coding_collection.find_one({"_id": ObjectId(question_id)})
+        except:
+            question = coding_collection.find_one({"_id": question_id})
+        
+        client.close()
+        
+        if not question:
+            raise HTTPException(status_code=404, detail="Question not found")
+        
+        question["_id"] = str(question.get("_id", ""))
+        
+        return {"success": True, "data": question}
+    except HTTPException:
+        raise
+    except Exception as e:
+        logger.error(f"Error fetching coding question: {e}")
+        return {"success": False, "error": str(e)}
+
+# ============================================================================
 # TOKEN MANAGEMENT ENDPOINTS (Portal: Admin & Test Setting)
 # ============================================================================
 

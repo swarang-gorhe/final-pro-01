@@ -162,6 +162,35 @@ export const candidateTokenApi = {
 };
 
 // ============================================================================
+// QUESTIONS API (MCQ & Coding Questions)
+// ============================================================================
+
+export const questionsApi = {
+  // Get all MCQ questions
+  getAllMCQQuestions: async (limit = 100, offset = 0, difficulty?: string, language?: string): Promise<ApiResponse<any>> => {
+    let endpoint = `/questions/mcq?limit=${limit}&offset=${offset}`;
+    if (difficulty) endpoint += `&difficulty=${difficulty}`;
+    if (language) endpoint += `&language=${language}`;
+    return get(endpoint);
+  },
+
+  // Get all coding questions
+  getAllCodingQuestions: async (limit = 100, offset = 0): Promise<ApiResponse<any>> => {
+    return get(`/questions/coding?limit=${limit}&offset=${offset}`);
+  },
+
+  // Get specific MCQ question
+  getMCQQuestion: async (questionId: string): Promise<ApiResponse<any>> => {
+    return get(`/questions/mcq/${questionId}`);
+  },
+
+  // Get specific coding question
+  getCodingQuestion: async (questionId: string): Promise<ApiResponse<any>> => {
+    return get(`/questions/coding/${questionId}`);
+  },
+};
+
+// ============================================================================
 // ADMIN TOKEN MANAGEMENT API (Portal: Admin & Test Setting)
 // ============================================================================
 
