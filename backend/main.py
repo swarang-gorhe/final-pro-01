@@ -26,6 +26,7 @@ import uuid
 from datetime import datetime, timedelta
 import hashlib
 import os
+from pymongo import MongoClient
 
 try:
     import jwt
@@ -111,6 +112,18 @@ def get_db_connection():
         logger.error(f"Error connecting to PostgreSQL: {e}")
         raise HTTPException(status_code=500, detail="Database connection failed")
 
+# ---------- MongoDB Connection ----------
+def get_mongo_db():
+    try:
+        mongo_url = os.getenv("MONGO_URL", "mongodb://localhost:27017")
+        client = MongoClient(mongo_url)
+        dbname = os.getenv("MONGO_DB", "talentshire")
+        db = client[dbname]
+        return db
+    except Exception as e:
+        logger.error(f"Error connecting to MongoDB: {e}")
+        raise HTTPException(status_code=500, detail="MongoDB connection failed")
+
 # ---------- Enums ----------
 class LanguageEnum(str, Enum):
     python = "Python"
@@ -142,6 +155,18 @@ class AssignmentStatusEnum(str, Enum):
 class FilterRequest(BaseModel):
     language: LanguageEnum
     difficulty_level: DifficultyEnum
+
+class CodingFilterRequest(BaseModel):
+    """Filter request for coding questions with optional keyword matching"""
+    title: Optional[str] = None
+    labels: Optional[List[str]] = None
+    difficulty: Optional[DifficultyEnum] = None
+
+class KeywordRecommendationRequest(BaseModel):
+    """Request for recommending questions based on keywords from test name/description"""
+    keywords: List[str]
+    num_questions: int = 10
+    question_type: str = "all"  # "all", "mcq", "coding"
 
 class TestCreate(BaseModel):
     test_name: str
@@ -382,19 +407,143 @@ def fetch_mcqs(language: str, difficulty: str):
         conn = get_db_connection()
         cur = conn.cursor()
         cur.execute("""
-            SELECT mcq_id, question_text, option_a, option_b, option_c, option_d, correct_answer
+            SELECT question_id, question_text, option_a, option_b, option_c, option_d, correct_answer
             FROM mcq_questions
-            WHERE language = %s AND difficulty_level = %s
-            ORDER BY mcq_id;
+            WHERE language = %s AND difficulty = %s
+            ORDER BY question_id;
         """, (language, difficulty))
         rows = cur.fetchall()
-        mcqs = [{"mcq_id": r[0], "question_text": r[1], "option_a": r[2], "option_b": r[3], "option_c": r[4], "option_d": r[5], "correct_answer": r[6]} for r in rows]
+        mcqs = [{"question_id": str(r[0]), "question_text": r[1], "option_a": r[2], "option_b": r[3], "option_c": r[4], "option_d": r[5], "correct_answer": r[6]} for r in rows]
         cur.close()
         conn.close()
         return mcqs
     except Exception as e:
         logger.error(f"Error fetching MCQs: {e}")
         raise HTTPException(status_code=500, detail="Error fetching MCQs")
+
+# ---- Coding Filter Service (MongoDB) ----
+def fetch_coding_questions(title: Optional[str] = None, labels: Optional[List[str]] = None, difficulty: Optional[str] = None):
+    """Fetch coding questions from MongoDB with optional filtering"""
+    try:
+        db = get_mongo_db()
+        collection = db["coding_questions"]
+        
+        query = {"$or": []}
+        
+        # Title filter (case-insensitive regex)
+        if title:
+            query["$or"].append({"title": {"$regex": title, "$options": "i"}})
+        
+        # Label filter (any label match)
+        if labels and len(labels) > 0:
+            query["$or"].append({"label": {"$in": labels}})
+        
+        # Difficulty filter
+        if difficulty:
+            query["$or"].append({"difficulty": difficulty})
+        
+        # If no filters provided, return all documents
+        if len(query["$or"]) == 0:
+            query = {}
+        
+        # Execute query and hide MongoDB _id
+        results = list(collection.find(query, {"_id": 0}))
+        return results
+        
+    except Exception as e:
+        logger.error(f"Error fetching coding questions: {e}")
+        raise HTTPException(status_code=500, detail="Error fetching coding questions")
+
+# ---- Keyword-based Question Recommendation ----
+def extract_keywords(text: str) -> List[str]:
+    """Extract meaningful keywords from text"""
+    # Simple keyword extraction - can be improved with NLP
+    import re
+    # Remove common words
+    stop_words = {'a', 'an', 'the', 'and', 'or', 'but', 'in', 'on', 'at', 'to', 'for', 'of', 'is', 'are', 'was', 'were'}
+    
+    # Split and clean
+    words = re.sub(r'[^a-zA-Z0-9\s]', '', text.lower()).split()
+    keywords = [w for w in words if len(w) > 3 and w not in stop_words]
+    
+    return list(set(keywords))  # Remove duplicates
+
+def recommend_questions_by_keywords(keywords: List[str], num_questions: int = 10, question_type: str = "all") -> dict:
+    """Recommend MCQ and/or coding questions based on keywords"""
+    try:
+        recommendations = {
+            "mcq_questions": [],
+            "coding_questions": [],
+            "keywords_matched": keywords
+        }
+        
+        # Fetch MCQ questions
+        if question_type in ["all", "mcq"]:
+            try:
+                conn = get_db_connection()
+                cur = conn.cursor()
+                
+                # Build dynamic query to search for keywords in question text
+                placeholders = ','.join(['%s'] * len(keywords))
+                query = f"""
+                    SELECT question_id, question_text, option_a, option_b, option_c, option_d, correct_answer, difficulty, language
+                    FROM mcq_questions
+                    WHERE {' OR '.join([f"LOWER(question_text) LIKE LOWER(%s)" for _ in keywords])}
+                    LIMIT %s
+                """
+                
+                # Create search patterns with wildcards
+                search_patterns = [f"%{keyword}%" for keyword in keywords]
+                search_patterns.append(num_questions)
+                
+                cur.execute(query, search_patterns)
+                rows = cur.fetchall()
+                
+                recommendations["mcq_questions"] = [
+                    {
+                        "question_id": str(r[0]),
+                        "question_text": r[1],
+                        "option_a": r[2],
+                        "option_b": r[3],
+                        "option_c": r[4],
+                        "option_d": r[5],
+                        "correct_answer": r[6],
+                        "difficulty": r[7],
+                        "language": r[8]
+                    }
+                    for r in rows
+                ]
+                
+                cur.close()
+                conn.close()
+            except Exception as e:
+                logger.error(f"Error fetching recommended MCQs: {e}")
+        
+        # Fetch Coding questions
+        if question_type in ["all", "coding"]:
+            try:
+                db = get_mongo_db()
+                collection = db["coding_questions"]
+                
+                # Build MongoDB query for keyword matching
+                query = {
+                    "$or": [
+                        {"title": {"$regex": keyword, "$options": "i"}}
+                        for keyword in keywords
+                    ]
+                }
+                
+                results = list(collection.find(query, {"_id": 0}).limit(num_questions))
+                recommendations["coding_questions"] = results
+                
+            except Exception as e:
+                logger.error(f"Error fetching recommended coding questions: {e}")
+        
+        return recommendations
+        
+    except Exception as e:
+        logger.error(f"Error in keyword-based recommendation: {e}")
+        raise HTTPException(status_code=500, detail="Error generating recommendations")
 
 # ---------- FastAPI Endpoints ----------
 
@@ -634,6 +783,70 @@ def filter_mcqs_api(filters: FilterRequest):
     if not mcqs:
         raise HTTPException(status_code=404, detail="No MCQs found with these filters.")
     return {"success": True, "data": mcqs}
+
+@app.post("/api/filter/coding-questions")
+def filter_coding_questions_api(filters: CodingFilterRequest):
+    """Filter coding questions by title, labels, and difficulty"""
+    try:
+        coding_questions = fetch_coding_questions(
+            title=filters.title,
+            labels=filters.labels,
+            difficulty=filters.difficulty.value if filters.difficulty else None
+        )
+        
+        if not coding_questions:
+            logger.info(f"No coding questions found with filters: {filters}")
+            return {"success": True, "data": [], "message": "No questions found matching criteria"}
+        
+        return {"success": True, "data": coding_questions}
+    except Exception as e:
+        logger.error(f"Error filtering coding questions: {e}")
+        return {"success": False, "error": str(e)}
+
+@app.post("/api/recommend/questions-by-keywords")
+def recommend_questions_api(request: KeywordRecommendationRequest):
+    """Recommend MCQ and coding questions based on keywords extracted from test details"""
+    try:
+        recommendations = recommend_questions_by_keywords(
+            keywords=request.keywords,
+            num_questions=request.num_questions,
+            question_type=request.question_type
+        )
+        
+        return {
+            "success": True,
+            "data": {
+                "mcq_questions": recommendations["mcq_questions"],
+                "coding_questions": recommendations["coding_questions"],
+                "keywords_matched": recommendations["keywords_matched"],
+                "total_recommended": len(recommendations["mcq_questions"]) + len(recommendations["coding_questions"])
+            }
+        }
+    except Exception as e:
+        logger.error(f"Error recommending questions: {e}")
+        return {"success": False, "error": str(e)}
+
+@app.post("/api/recommend/extract-keywords")
+def extract_keywords_api(request: dict):
+    """Extract keywords from test name/description for recommendation"""
+    try:
+        # Extract keywords from provided text
+        text = request.get("text", "") + " " + request.get("description", "")
+        keywords = extract_keywords(text)
+        
+        if not keywords:
+            return {"success": True, "data": {"keywords": [], "message": "No keywords extracted"}}
+        
+        return {
+            "success": True,
+            "data": {
+                "keywords": keywords,
+                "count": len(keywords)
+            }
+        }
+    except Exception as e:
+        logger.error(f"Error extracting keywords: {e}")
+        return {"success": False, "error": str(e)}
 
 # ---- Assignment Management ----
 @app.patch("/api/assignments/{assignment_id}/start")
