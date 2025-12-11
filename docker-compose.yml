@@ -22,6 +22,20 @@ services:
     networks:
       - talentshire-network
 
+  # MongoDB Database
+  mongodb:
+    image: mongo:6
+    container_name: talentshire-mongodb
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: admin
+      MONGO_INITDB_ROOT_PASSWORD: admin@123
+    ports:
+      - "27017:27017"
+    volumes:
+      - mongodb_data:/data/db
+    networks:
+      - talentshire-network
+
   # Backend API
   backend:
     build:
@@ -30,6 +44,8 @@ services:
     container_name: talentshire-backend
     environment:
       DATABASE_URL: postgresql://postgres:admin@123@postgres:5432/talentshire
+      MONGO_URL: mongodb://admin:admin@123@mongodb:27017
+      MONGO_DB_NAME: talentshire
       API_PORT: 8000
       PYTHONUNBUFFERED: 1
     ports:
@@ -37,6 +53,8 @@ services:
     depends_on:
       postgres:
         condition: service_healthy
+      mongodb:
+        condition: service_started
     volumes:
       - ./shared:/app/shared
       - ./backend:/app/backend
@@ -78,6 +96,7 @@ services:
 
 volumes:
   postgres_data:
+  mongodb_data:
 
 networks:
   talentshire-network:

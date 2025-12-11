@@ -151,6 +151,39 @@ export const authApi = {
 };
 
 // ============================================================================
+// CANDIDATE TOKEN LOGIN API (Portal: Candidate Exam)
+// ============================================================================
+
+export const candidateTokenApi = {
+  // Login to candidate portal using generated token
+  tokenLogin: async (token: string, candidateEmail: string): Promise<ApiResponse<{ token: string; user: User; expires_at: string }>> => {
+    return post('/candidate/token-login', { token, candidate_email: candidateEmail });
+  },
+};
+
+// ============================================================================
+// ADMIN TOKEN MANAGEMENT API (Portal: Admin & Test Setting)
+// ============================================================================
+
+export const adminTokenApi = {
+  // Generate a token for a candidate to access a specific test
+  generateToken: async (testId: string, candidateEmail: string): Promise<ApiResponse<any>> => {
+    return post('/admin/tokens/generate', { test_id: testId, candidate_email: candidateEmail });
+  },
+
+  // Get all active tokens for a test
+  getTestTokens: async (testId: string): Promise<ApiResponse<{ tokens: any[] }>> => {
+    return get(`/admin/tests/${testId}/tokens`);
+  },
+
+  // Revoke a token
+  revokeToken: async (token: string): Promise<ApiResponse<{ message: string }>> => {
+    return post('/admin/tokens/revoke', { token });
+  },
+};
+
+
+// ============================================================================
 // TEST API
 // ============================================================================
 

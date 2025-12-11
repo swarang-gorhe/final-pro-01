@@ -12,6 +12,7 @@ Services included:
 4. Question Fetching Service (MCQ + Coding + Unified)
 5. Candidate Answers Storage Service
 6. MCQ Filtering Service - Fetch MCQs by language and difficulty
+7. Token-Based Candidate Access - Secure token generation and validation
 """
 
 from fastapi import FastAPI, Depends, HTTPException
@@ -32,6 +33,14 @@ except ImportError:
     # Fallback: simple token handling without JWT
     jwt = None
 
+# Import token manager
+try:
+    from token_manager import CandidateTokenManager
+except ImportError:
+    CandidateTokenManager = None
+    logger_init = logging.getLogger(__name__)
+    logger_init.warning("token_manager module not found, token features will be limited")
+
 # ---------- Logging ----------
 logging.basicConfig(format="%(asctime)s - %(levelname)s - %(message)s", level=logging.INFO)
 logger = logging.getLogger(__name__)
@@ -40,9 +49,25 @@ logger = logging.getLogger(__name__)
 app = FastAPI()
 
 # ---------- CORS Configuration ----------
+# Support 3 different portals + development ports
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["http://localhost:8080", "http://localhost:8081", "http://localhost:5173", "http://127.0.0.1:8080", "http://127.0.0.1:8081"],
+    allow_origins=[
+        # Portal 1: Admin & Test Setting (Port 3000)
+        "http://localhost:3000",
+        "http://127.0.0.1:3000",
+        # Portal 2: Candidate Exam (Port 8080)
+        "http://localhost:8080",
+        "http://127.0.0.1:8080",
+        # Portal 3: Reports & Analytics (Port 3001)
+        "http://localhost:3001",
+        "http://127.0.0.1:3001",
+        # Development ports
+        "http://localhost:5173",
+        "http://localhost:8081",
+        "http://127.0.0.1:5173",
+        "http://127.0.0.1:8081",
+    ],
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
@@ -896,3 +921,130 @@ def fetch_report_endpoint(report_id: uuid.UUID):
     except Exception as e:
         logger.error(f"Error fetching report: {e}")
         return {"success": False, "error": "Error fetching report"}
+
+# ============================================================================
+# TOKEN MANAGEMENT ENDPOINTS (Portal: Admin & Test Setting)
+# ============================================================================
+
+class GenerateTokenRequest(BaseModel):
+    test_id: str
+    candidate_email: str
+
+@app.post("/api/admin/tokens/generate", status_code=201)
+def generate_candidate_token(request: GenerateTokenRequest):
+    """
+    Admin endpoint to generate a secure token for a candidate to access a specific test
+    Portal: Admin & Test Setting
+    """
+    try:
+        conn = get_db_connection()
+        if CandidateTokenManager:
+            token_manager = CandidateTokenManager(conn)
+            result = token_manager.generate_token(request.test_id, request.candidate_email)
+            return {"success": True, "data": result}
+        else:
+            raise HTTPException(status_code=500, detail="Token service not available")
+    except HTTPException:
+        raise
+    except Exception as e:
+        logger.error(f"Error generating token: {e}")
+        return {"success": False, "error": str(e)}
+
+@app.get("/api/admin/tests/{test_id}/tokens")
+def get_test_tokens(test_id: str):
+    """
+    Admin endpoint to view all active tokens for a test
+    Portal: Admin & Test Setting
+    """
+    try:
+        conn = get_db_connection()
+        if CandidateTokenManager:
+            token_manager = CandidateTokenManager(conn)
+            tokens = token_manager.get_active_tokens(test_id)
+            return {"success": True, "data": {"tokens": tokens}}
+        else:
+            raise HTTPException(status_code=500, detail="Token service not available")
+    except HTTPException:
+        raise
+    except Exception as e:
+        logger.error(f"Error fetching tokens: {e}")
+        return {"success": False, "error": str(e)}
+
+@app.post("/api/admin/tokens/revoke")
+def revoke_candidate_token(token: str):
+    """
+    Admin endpoint to revoke a candidate token
+    Portal: Admin & Test Setting
+    """
+    try:
+        conn = get_db_connection()
+        if CandidateTokenManager:
+            token_manager = CandidateTokenManager(conn)
+            success = token_manager.revoke_token(token)
+            if success:
+                return {"success": True, "data": {"message": "Token revoked"}}
+            else:
+                return {"success": False, "error": "Token not found"}
+        else:
+            raise HTTPException(status_code=500, detail="Token service not available")
+    except HTTPException:
+        raise
+    except Exception as e:
+        logger.error(f"Error revoking token: {e}")
+        return {"success": False, "error": str(e)}
+
+
+# ============================================================================
+# CANDIDATE TOKEN-BASED LOGIN (Portal: Candidate Exam)
+# ============================================================================
+
+class CandidateTokenLoginRequest(BaseModel):
+    token: str
+    candidate_email: str
+
+@app.post("/api/candidate/token-login", status_code=200)
+def candidate_token_login(request: CandidateTokenLoginRequest):
+    """
+    Candidate endpoint to log in using a generated token
+    Portal: Candidate Exam
+    No password required - token acts as both authentication and authorization
+    """
+    try:
+        conn = get_db_connection()
+        if CandidateTokenManager:
+            token_manager = CandidateTokenManager(conn)
+            token_info = token_manager.validate_token(request.token)
+            
+            if not token_info:
+                raise HTTPException(status_code=401, detail="Invalid or expired token")
+            
+            # Verify email matches
+            if token_info['candidate_email'].lower() != request.candidate_email.lower():
+                raise HTTPException(status_code=401, detail="Email does not match token")
+            
+            # Generate session token
+            session_token = generate_jwt_token(
+                token_info['candidate_id'],
+                token_info['candidate_email']
+            )
+            
+            return {
+                "success": True,
+                "data": {
+                    "token": session_token,
+                    "user": {
+                        "user_id": token_info['candidate_id'],
+                        "email": token_info['candidate_email'],
+                        "role": "candidate",
+                        "test_id": token_info['test_id']
+                    },
+                    "expires_at": token_info['expires_at']
+                }
+            }
+        else:
+            raise HTTPException(status_code=500, detail="Token service not available")
+    except HTTPException:
+        raise
+    except Exception as e:
+        logger.error(f"Error in token login: {e}")
+        return {"success": False, "error": "Login failed"}
