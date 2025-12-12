@@ -56,10 +56,10 @@ export function AdminSidebar() {
       <div className="border-t border-border p-4">
         <div className="mb-3 flex items-center gap-3">
           <div className="flex h-10 w-10 items-center justify-center rounded-full bg-primary/10 text-sm font-semibold text-primary">
-            {user?.name?.charAt(0).toUpperCase()}
+            {user?.full_name?.charAt(0).toUpperCase() || user?.email?.charAt(0).toUpperCase()}
           </div>
           <div className="flex-1 overflow-hidden">
-            <p className="truncate text-sm font-medium text-foreground">{user?.name}</p>
+            <p className="truncate text-sm font-medium text-foreground">{user?.full_name || user?.email}</p>
             <p className="truncate text-xs text-muted-foreground capitalize">{user?.role?.replace('_', ' ')}</p>
           </div>
         </div>

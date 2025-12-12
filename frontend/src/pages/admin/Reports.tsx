@@ -1,6 +1,5 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Link } from "react-router-dom";
-import { useTestStore } from "@/store/testStore";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -13,30 +12,106 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { Search, FileDown, Eye } from "lucide-react";
+import { Search, FileDown, Eye, Loader2 } from "lucide-react";
+
+const API_BASE = import.meta.env.VITE_API_URL || "http://localhost:8000";
+
+interface Report {
+  report_id: string;
+  candidate_id: string;
+  candidate_name: string;
+  candidate_email: string;
+  test_id: string;
+  test_name: string;
+  total_score: number;
+  total_max: number;
+  percentage: number;
+  duration_seconds: number | null;
+  status: string;
+  created_at: string;
+  started_at: string | null;
+  completed_at: string | null;
+}
 
 export default function Reports() {
-  const { assignments, tests } = useTestStore();
+  const [reports, setReports] = useState<Report[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
   const [search, setSearch] = useState("");
 
-  const completedAssignments = assignments.filter((a) => a.status === "completed");
+  useEffect(() => {
+    fetchReports();
+  }, []);
 
-  const filteredAssignments = completedAssignments.filter((a) => {
+  const fetchReports = async () => {
+    try {
+      setLoading(true);
+      const response = await fetch(`${API_BASE}/api/reports`);
+      const data = await response.json();
+      
+      if (data.success) {
+        setReports(data.data || []);
+      } else {
+        setError(data.error || "Failed to load reports");
+      }
+    } catch (err) {
+      console.error("Error fetching reports:", err);
+      setError("Failed to connect to server");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const filteredReports = reports.filter((r) => {
     return (
-      a.candidateName.toLowerCase().includes(search.toLowerCase()) ||
-      a.candidateEmail.toLowerCase().includes(search.toLowerCase())
+      r.candidate_name?.toLowerCase().includes(search.toLowerCase()) ||
+      r.candidate_email?.toLowerCase().includes(search.toLowerCase()) ||
+      r.test_name?.toLowerCase().includes(search.toLowerCase())
     );
   });
-
-  const getTestName = (testId: string) => {
-    return tests.find((t) => t.id === testId)?.name || "Unknown Test";
-  };
 
   const getScoreColor = (score: number) => {
     if (score >= 80) return "text-success";
     if (score >= 60) return "text-warning";
     return "text-destructive";
   };
+
+  const handleDownload = async (reportId: string) => {
+    try {
+      const response = await fetch(`${API_BASE}/api/reports/${reportId}/download?format=pdf`);
+      const blob = await response.blob();
+      const url = window.URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `report_${reportId}.pdf`;
+      document.body.appendChild(a);
+      a.click();
+      window.URL.revokeObjectURL(url);
+      document.body.removeChild(a);
+    } catch (err) {
+      console.error("Error downloading report:", err);
+    }
+  };
+
+  if (loading) {
+    return (
+      <div className="flex items-center justify-center py-12">
+        <Loader2 className="h-8 w-8 animate-spin text-primary" />
+        <span className="ml-2 text-muted-foreground">Loading reports...</span>
+      </div>
+    );
+  }
+
+  if (error) {
+    return (
+      <div className="flex flex-col items-center justify-center py-12">
+        <p className="text-destructive">{error}</p>
+        <Button onClick={fetchReports} className="mt-4">
+          Try Again
+        </Button>
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-6 animate-fade-in">
@@ -62,10 +137,10 @@ export default function Reports() {
       {/* Reports Table */}
       <Card>
         <CardHeader>
-          <CardTitle className="text-lg">Completed Assessments ({filteredAssignments.length})</CardTitle>
+          <CardTitle className="text-lg">Completed Assessments ({filteredReports.length})</CardTitle>
         </CardHeader>
         <CardContent>
-          {filteredAssignments.length > 0 ? (
+          {filteredReports.length > 0 ? (
             <Table>
               <TableHeader>
                 <TableRow>
@@ -73,38 +148,45 @@ export default function Reports() {
                   <TableHead>Test</TableHead>
                   <TableHead>Completed</TableHead>
                   <TableHead>Score</TableHead>
-                  <TableHead className="w-32">Actions</TableHead>
+                  <TableHead className="w-40">Actions</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {filteredAssignments.map((a) => (
-                  <TableRow key={a.id}>
+                {filteredReports.map((r) => (
+                  <TableRow key={r.report_id}>
                     <TableCell>
                       <div>
-                        <p className="font-medium">{a.candidateName}</p>
-                        <p className="text-sm text-muted-foreground">{a.candidateEmail}</p>
+                        <p className="font-medium">{r.candidate_name}</p>
+                        <p className="text-sm text-muted-foreground">{r.candidate_email}</p>
                       </div>
                     </TableCell>
-                    <TableCell>{getTestName(a.testId)}</TableCell>
+                    <TableCell>{r.test_name}</TableCell>
                     <TableCell className="text-sm">
-                      {a.completedAt
-                        ? new Date(a.completedAt).toLocaleString()
+                      {r.completed_at
+                        ? new Date(r.completed_at).toLocaleString()
+                        : r.created_at
+                        ? new Date(r.created_at).toLocaleString()
                         : "-"}
                     </TableCell>
                     <TableCell>
-                      <span className={`text-xl font-bold ${getScoreColor(a.score || 0)}`}>
-                        {a.score}%
+                      <span className={`text-xl font-bold ${getScoreColor(r.percentage || 0)}`}>
+                        {Math.round(r.percentage)}%
                       </span>
                     </TableCell>
                     <TableCell>
                       <div className="flex items-center gap-2">
                         <Button asChild variant="outline" size="sm">
-                          <Link to={`/reports/${a.id}`}>
+                          <Link to={`/reports/${r.report_id}`}>
                             <Eye className="mr-2 h-4 w-4" />
                             View
                           </Link>
                         </Button>
-                        <Button variant="ghost" size="icon">
+                        <Button 
+                          variant="ghost" 
+                          size="icon"
+                          onClick={() => handleDownload(r.report_id)}
+                          title="Download PDF"
+                        >
                           <FileDown className="h-4 w-4" />
                         </Button>
                       </div>

@@ -252,6 +252,15 @@ export const testApi = {
     return get(`/tests/${testId}/questions`);
   },
 
+  // Add question to test
+  addQuestionToTest: async (testId: string, questionId: string, questionType: 'multiple_choice' | 'coding', orderIndex: number): Promise<ApiResponse<any>> => {
+    return post(`/tests/${testId}/questions`, {
+      question_id: questionId,
+      question_type: questionType,
+      order_index: orderIndex,
+    });
+  },
+
   // Search tests
   searchTests: async (query: string): Promise<ApiResponse<Test[]>> => {
     return get(`/tests/search?q=${encodeURIComponent(query)}`);

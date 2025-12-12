@@ -5,6 +5,7 @@ import { Input } from "@/components/ui/input";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { useToast } from "@/components/ui/use-toast";
 import { candidateTokenApi } from "@/services/api";
+import { useAuthStore } from "@/store/authStore";
 
 /**
  * Candidate Login Page
@@ -40,6 +41,19 @@ export default function CandidateLogin() {
         if (response.data.user && 'test_id' in response.data.user) {
           localStorage.setItem("test_id", (response.data.user as any).test_id);
         }
+        
+        // Update authStore with user data so CandidateTests can access it
+        useAuthStore.setState({
+          user: {
+            id: response.data.user.user_id,
+            user_id: response.data.user.user_id,
+            email: response.data.user.email,
+            role: "candidate",
+            test_id: response.data.user.test_id,
+          } as any,
+          isAuthenticated: true,
+          authToken: response.data.token,
+        });
         
         toast({
           title: "Success",

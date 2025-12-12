@@ -63,6 +63,10 @@ interface TestState {
   fetchCandidateAssignments: (candidateId: string) => Promise<void>;
   fetchAssignment: (assignmentId: string) => Promise<void>;
   createAssignment: (data: TestAssignmentCreate) => Promise<void>;
+  
+  // Actions - Test Creation Assignments (local state for wizard)
+  addAssignment: (assignment: any) => void;
+  removeAssignment: (candidateId: string) => void;
   startAssignment: (assignmentId: string) => Promise<void>;
   endAssignment: (assignmentId: string) => Promise<void>;
 
@@ -86,6 +90,19 @@ interface TestState {
   // Utility
   clearError: () => void;
   reset: () => void;
+}
+
+interface TestCreationState {
+  step: number;
+  basicInfo: {
+    name: string;
+    duration: number;
+    description: string;
+    tags: string[];
+  };
+  selectedMCQs: any[];
+  selectedCoding: any[];
+  assignments: any[];
 }
 
 const initialCreationState: TestCreationState = {
@@ -616,7 +633,7 @@ export const useTestStore = create<TestState>()(
         set((state) => ({
           testCreation: {
             ...state.testCreation,
-            mcqQuestionIds: [...state.testCreation.mcqQuestionIds, questionId],
+            selectedMCQs: [...state.testCreation.selectedMCQs, questionId],
           },
         }));
       },
@@ -625,7 +642,7 @@ export const useTestStore = create<TestState>()(
         set((state) => ({
           testCreation: {
             ...state.testCreation,
-            codingQuestionIds: [...state.testCreation.codingQuestionIds, questionId],
+            selectedCoding: [...state.testCreation.selectedCoding, questionId],
           },
         }));
       },
@@ -634,7 +651,7 @@ export const useTestStore = create<TestState>()(
         set((state) => ({
           testCreation: {
             ...state.testCreation,
-            mcqQuestionIds: state.testCreation.mcqQuestionIds.filter((id) => id !== questionId),
+            selectedMCQs: state.testCreation.selectedMCQs.filter((id) => id !== questionId),
           },
         }));
       },
@@ -643,18 +660,42 @@ export const useTestStore = create<TestState>()(
         set((state) => ({
           testCreation: {
             ...state.testCreation,
-            codingQuestionIds: state.testCreation.codingQuestionIds.filter((id) => id !== questionId),
+            selectedCoding: state.testCreation.selectedCoding.filter((id) => id !== questionId),
+          },
+        }));
+      },
+
+      addAssignment: (assignment: any) => {
+        set((state) => ({
+          testCreation: {
+            ...state.testCreation,
+            assignments: [...state.testCreation.assignments, assignment],
+          },
+        }));
+      },
+
+      removeAssignment: (candidateId: string) => {
+        set((state) => ({
+          testCreation: {
+            ...state.testCreation,
+            assignments: state.testCreation.assignments.filter((a: any) => a.candidateId !== candidateId),
           },
         }));
       },
 
       resetTestCreation: () => {
-        set((state) => ({
+        set(() => ({
           testCreation: {
-            step: 0,
-            testData: {},
-            mcqQuestionIds: [],
-            codingQuestionIds: [],
+            step: 1,
+            basicInfo: {
+              name: '',
+              duration: 60,
+              description: '',
+              tags: [],
+            },
+            selectedMCQs: [],
+            selectedCoding: [],
+            assignments: [],
           },
         }));
       },
@@ -694,9 +735,8 @@ export const useTestStore = create<TestState>()(
     }),
     {
       name: 'talentshire-test-store',
-      // Only persist non-sensitive data
+      // Only persist testCreation state, not tests (fetch fresh from API)
       partialize: (state) => ({
-        tests: state.tests,
         testCreation: state.testCreation,
       }),
     }

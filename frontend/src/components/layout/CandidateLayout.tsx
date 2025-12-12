@@ -77,3 +77,5 @@ export function CandidateLayout() {
     </div>
   );
 }
+
+export default CandidateLayout;

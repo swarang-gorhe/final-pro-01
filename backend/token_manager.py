@@ -42,9 +42,11 @@ class CandidateTokenManager:
                 candidate_id = result[0]
             else:
                 candidate_id = uuid.uuid4()
+                # Generate a dummy password hash for candidates (they use token login)
+                dummy_password_hash = hashlib.sha256(secrets.token_bytes(32)).hexdigest()
                 cur.execute(
-                    "INSERT INTO users (user_id, email, full_name, role) VALUES (%s, %s, %s, %s);",
-                    (candidate_id, candidate_email, candidate_email.split('@')[0], 'candidate')
+                    "INSERT INTO users (user_id, email, password_hash, full_name, role) VALUES (%s, %s, %s, %s, %s);",
+                    (candidate_id, candidate_email, dummy_password_hash, candidate_email.split('@')[0], 'candidate')
                 )
                 self.db.commit()
             
@@ -82,6 +84,18 @@ class CandidateTokenManager:
                 (token_id, token_hash, test_id, candidate_id, candidate_email, expires_at)
                 VALUES (%s, %s, %s, %s, %s, %s);
             """, (exam_token_id, token_hash, test_id, candidate_id, candidate_email, expiry_time))
+            
+            # Auto-create assignment for the candidate if not exists
+            cur.execute("""
+                SELECT assignment_id FROM test_assignments 
+                WHERE test_id = %s AND candidate_id = %s;
+            """, (test_id, candidate_id))
+            if not cur.fetchone():
+                assignment_id = uuid.uuid4()
+                cur.execute("""
+                    INSERT INTO test_assignments (assignment_id, test_id, candidate_id, status)
+                    VALUES (%s, %s, %s, 'pending');
+                """, (assignment_id, test_id, candidate_id))
             
             self.db.commit()
             cur.close()

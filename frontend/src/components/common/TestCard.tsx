@@ -1,5 +1,5 @@
 import { Link } from "react-router-dom";
-import { Test } from "@/store/testStore";
+import { Test } from "@/types/api";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Clock, FileText, Code, Calendar, MoreVertical } from "lucide-react";
@@ -17,10 +17,10 @@ interface TestCardProps {
 }
 
 export function TestCard({ test, onEdit, onDelete }: TestCardProps) {
-  const totalQuestions = test.mcqQuestions.length + test.codingQuestions.length;
+  const totalQuestions = (test.mcq_questions?.length || 0) + (test.coding_questions?.length || 0);
   const totalPoints = [
-    ...test.mcqQuestions.map((q) => q.points),
-    ...test.codingQuestions.map((q) => q.points),
+    ...(test.mcq_questions || []).map((q) => q.points),
+    ...(test.coding_questions || []).map((q) => q.points),
   ].reduce((a, b) => a + b, 0);
 
   return (
@@ -29,35 +29,30 @@ export function TestCard({ test, onEdit, onDelete }: TestCardProps) {
         <div className="space-y-3 flex-1">
           <div className="flex items-center gap-2">
             <Badge variant={test.status as any}>{test.status}</Badge>
-            {test.tags.slice(0, 2).map((tag) => (
-              <Badge key={tag} variant="outline" className="text-xs">
-                {tag}
-              </Badge>
-            ))}
           </div>
           
-          <Link to={`/tests/${test.id}`}>
+          <Link to={`/tests/${test.test_id}`}>
             <h3 className="text-lg font-semibold text-foreground group-hover:text-primary transition-colors">
-              {test.name}
+              {test.test_name}
             </h3>
           </Link>
           
           <p className="text-sm text-muted-foreground line-clamp-2">
-            {test.description}
+            {test.description || "No description available"}
           </p>
 
           <div className="flex items-center gap-4 text-sm text-muted-foreground">
             <div className="flex items-center gap-1">
               <Clock className="h-4 w-4" />
-              <span>{test.duration} min</span>
+              <span>{test.duration_minutes} min</span>
             </div>
             <div className="flex items-center gap-1">
               <FileText className="h-4 w-4" />
-              <span>{test.mcqQuestions.length} MCQs</span>
+              <span>{(test.mcq_questions || []).length} MCQs</span>
             </div>
             <div className="flex items-center gap-1">
               <Code className="h-4 w-4" />
-              <span>{test.codingQuestions.length} Coding</span>
+              <span>{(test.coding_questions || []).length} Coding</span>
             </div>
             <div className="flex items-center gap-1">
               <span className="font-medium text-foreground">{totalPoints}</span>
@@ -67,7 +62,7 @@ export function TestCard({ test, onEdit, onDelete }: TestCardProps) {
 
           <div className="flex items-center gap-2 text-xs text-muted-foreground">
             <Calendar className="h-3 w-3" />
-            <span>Updated {new Date(test.updatedAt).toLocaleDateString()}</span>
+            <span>Updated {new Date(test.updated_at || test.created_at).toLocaleDateString()}</span>
           </div>
         </div>
 
@@ -79,7 +74,7 @@ export function TestCard({ test, onEdit, onDelete }: TestCardProps) {
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end">
             <DropdownMenuItem asChild>
-              <Link to={`/tests/${test.id}`}>View Details</Link>
+              <Link to={`/tests/${test.test_id}`}>View Details</Link>
             </DropdownMenuItem>
             {test.status === 'draft' && onEdit && (
               <DropdownMenuItem onClick={onEdit}>Edit Test</DropdownMenuItem>

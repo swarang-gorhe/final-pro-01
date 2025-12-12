@@ -1,4 +1,5 @@
 import { useNavigate } from "react-router-dom";
+import { useEffect } from "react";
 import { useTestStore } from "@/store/testStore";
 import { useAuthStore } from "@/store/authStore";
 import { Button } from "@/components/ui/button";
@@ -28,6 +29,11 @@ export default function TestCreate() {
     createTest,
     createAssignment,
   } = useTestStore();
+  
+  // Reset form when component mounts
+  useEffect(() => {
+    resetTestCreation();
+  }, [resetTestCreation]);
 
   const currentStep = testCreation.step;
   const progress = (currentStep / steps.length) * 100;
@@ -50,16 +56,73 @@ export default function TestCreate() {
         test_name: testCreation.basicInfo.name,
         description: testCreation.basicInfo.description,
         duration_minutes: testCreation.basicInfo.duration,
-        status: "draft",
+        status: "active",
         total_marks: 100,
         passing_marks: 50,
       });
 
+      if (!test?.test_id) {
+        throw new Error("Failed to create test - no test ID returned");
+      }
+
+      // Link MCQ questions to the test
+      const { selectedMCQs, selectedCoding } = testCreation;
+      let orderIndex = 0;
+
+      if (selectedMCQs && selectedMCQs.length > 0) {
+        console.log(`Linking ${selectedMCQs.length} MCQ questions to test ${test.test_id}`);
+        for (const mcqId of selectedMCQs) {
+          try {
+            const { testApi } = await import("@/services/api");
+            await testApi.addQuestionToTest(test.test_id, mcqId, 'multiple_choice', orderIndex++);
+            console.log(`Linked MCQ ${mcqId} to test`);
+          } catch (err) {
+            console.error(`Failed to link MCQ ${mcqId}:`, err);
+          }
+        }
+      }
+
+      // Link coding questions to the test
+      if (selectedCoding && selectedCoding.length > 0) {
+        console.log(`Linking ${selectedCoding.length} coding questions to test ${test.test_id}`);
+        for (const codingId of selectedCoding) {
+          try {
+            const { testApi } = await import("@/services/api");
+            await testApi.addQuestionToTest(test.test_id, codingId, 'coding', orderIndex++);
+            console.log(`Linked coding question ${codingId} to test`);
+          } catch (err) {
+            console.error(`Failed to link coding question ${codingId}:`, err);
+          }
+        }
+      }
+
+      // Create assignments for all candidates in the assignment list
+      const { assignments } = testCreation;
+      if (assignments.length > 0 && test?.test_id) {
+        console.log(`Creating ${assignments.length} assignments for test ${test.test_id}`);
+        for (const assignment of assignments) {
+          try {
+            await createAssignment({
+              test_id: test.test_id,
+              candidate_id: assignment.candidateId,
+              candidate_email: assignment.candidateEmail,
+              candidate_name: assignment.candidateName,
+              scheduled_start_time: assignment.scheduledStartTime,
+              scheduled_end_time: assignment.scheduledEndTime,
+            });
+            console.log(`Assignment created for candidate ${assignment.candidateEmail}`);
+          } catch (assignError) {
+            console.error(`Failed to create assignment for ${assignment.candidateEmail}:`, assignError);
+            // Continue with other assignments even if one fails
+          }
+        }
+      }
+
       toast.success("Test created successfully!");
       navigate("/tests");
     } catch (error) {
+      console.error("Error creating test:", error);
       toast.error("Failed to create test");
-      console.error(error);
     }
   };
 
@@ -68,7 +131,7 @@ export default function TestCreate() {
       case 1:
         return testCreation.basicInfo.name && testCreation.basicInfo.duration > 0;
       case 2:
-        return testCreation.selectedMCQs.length > 0 || testCreation.selectedCoding.length > 0;
+        return true; // Questions are optional - can add later
       case 3:
         return true; // Assignment is optional
       case 4:

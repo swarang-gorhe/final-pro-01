@@ -1,33 +1,121 @@
 import { Link } from "react-router-dom";
-import { useTestStore } from "@/store/testStore";
+import { useEffect, useState } from "react";
 import { useAuthStore } from "@/store/authStore";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Clock, FileText, Code, Calendar, Play } from "lucide-react";
+import { Clock, FileText, Code, Calendar, Play, Loader2 } from "lucide-react";
+import { assignmentApi, testApi } from "@/services/api";
+
+interface Assignment {
+  assignment_id: string;
+  test_id: string;
+  status: string;
+  scheduled_start_time: string | null;
+  scheduled_end_time: string | null;
+}
+
+interface Test {
+  test_id: string;
+  test_name: string;
+  description: string;
+  duration_minutes: number;
+  total_marks: number;
+  passing_marks: number;
+  status: string;
+}
 
 export default function CandidateTests() {
   const { user } = useAuthStore();
-  const { assignments, tests } = useTestStore();
+  const [assignments, setAssignments] = useState<Assignment[]>([]);
+  const [tests, setTests] = useState<Map<string, Test>>(new Map());
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
 
-  const myAssignments = assignments.filter((a) => a.candidateId === user?.id);
-  const activeAssignments = myAssignments.filter(
+  useEffect(() => {
+    const fetchAssignmentsAndTests = async () => {
+      if (!user?.user_id && !user?.id) {
+        setLoading(false);
+        return;
+      }
+
+      try {
+        setLoading(true);
+        setError(null);
+        
+        const candidateId = user.user_id || user.id;
+        console.log("Fetching assignments for candidate:", candidateId);
+        
+        const assignmentsResp = await assignmentApi.getCandidateAssignments(candidateId);
+        console.log("Assignments response:", assignmentsResp);
+        
+        const assignmentData = assignmentsResp.data || [];
+        setAssignments(assignmentData);
+
+        // Fetch test details for each assignment
+        const testMap = new Map<string, Test>();
+        for (const assignment of assignmentData) {
+          if (assignment.test_id && !testMap.has(assignment.test_id)) {
+            try {
+              const testResp = await testApi.getTest(assignment.test_id);
+              if (testResp.data) {
+                testMap.set(assignment.test_id, testResp.data);
+              }
+            } catch (err) {
+              console.error(`Failed to fetch test ${assignment.test_id}:`, err);
+            }
+          }
+        }
+        setTests(testMap);
+      } catch (err) {
+        console.error("Error fetching assignments:", err);
+        setError("Failed to load assignments");
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchAssignmentsAndTests();
+  }, [user]);
+
+  const activeAssignments = assignments.filter(
     (a) => a.status === "pending" || a.status === "in_progress"
   );
-  const upcomingAssignments = myAssignments.filter((a) => {
+  
+  const upcomingAssignments = assignments.filter((a) => {
+    if (a.status !== "pending" || !a.scheduled_start_time) return false;
     const now = new Date();
-    const startTime = new Date(a.scheduledStartTime);
-    return a.status === "pending" && startTime > now;
+    const startTime = new Date(a.scheduled_start_time);
+    return startTime > now;
   });
 
-  const getTest = (testId: string) => tests.find((t) => t.id === testId);
+  const getTest = (testId: string) => tests.get(testId);
 
-  const isTestAvailable = (assignment: typeof assignments[0]) => {
+  const isTestAvailable = (assignment: Assignment) => {
+    if (!assignment.scheduled_start_time || !assignment.scheduled_end_time) return true;
     const now = new Date();
-    const startTime = new Date(assignment.scheduledStartTime);
-    const endTime = new Date(assignment.scheduledEndTime);
+    const startTime = new Date(assignment.scheduled_start_time);
+    const endTime = new Date(assignment.scheduled_end_time);
     return now >= startTime && now <= endTime;
   };
+
+  if (loading) {
+    return (
+      <div className="flex items-center justify-center py-12">
+        <Loader2 className="h-8 w-8 animate-spin text-primary" />
+      </div>
+    );
+  }
+
+  if (error) {
+    return (
+      <Card>
+        <CardContent className="flex flex-col items-center justify-center py-12">
+          <p className="text-destructive">{error}</p>
+        </CardContent>
+      </Card>
+    );
+  }
 
   return (
     <div className="space-y-8 animate-fade-in">
@@ -44,19 +132,18 @@ export default function CandidateTests() {
         {activeAssignments.length > 0 ? (
           <div className="grid gap-4 md:grid-cols-2">
             {activeAssignments.map((assignment) => {
-              const test = getTest(assignment.testId);
+              const test = getTest(assignment.test_id);
               if (!test) return null;
 
               const available = isTestAvailable(assignment);
-              const totalQuestions = test.mcqQuestions.length + test.codingQuestions.length;
 
               return (
-                <Card key={assignment.id} className="overflow-hidden">
+                <Card key={assignment.assignment_id} className="overflow-hidden">
                   <div className={`h-1 ${available ? "bg-success" : "bg-warning"}`} />
                   <CardHeader>
                     <div className="flex items-start justify-between">
                       <div>
-                        <CardTitle>{test.name}</CardTitle>
+                        <CardTitle>{test.test_name}</CardTitle>
                         <CardDescription className="mt-1">
                           {test.description}
                         </CardDescription>
@@ -67,28 +154,26 @@ export default function CandidateTests() {
                     </div>
                   </CardHeader>
                   <CardContent className="space-y-4">
-                    <div className="grid grid-cols-3 gap-4 text-sm">
+                    <div className="grid grid-cols-2 gap-4 text-sm">
                       <div className="flex items-center gap-2 text-muted-foreground">
                         <Clock className="h-4 w-4" />
-                        <span>{test.duration} min</span>
+                        <span>{test.duration_minutes} min</span>
                       </div>
                       <div className="flex items-center gap-2 text-muted-foreground">
                         <FileText className="h-4 w-4" />
-                        <span>{test.mcqQuestions.length} MCQs</span>
-                      </div>
-                      <div className="flex items-center gap-2 text-muted-foreground">
-                        <Code className="h-4 w-4" />
-                        <span>{test.codingQuestions.length} Coding</span>
+                        <span>{test.total_marks} marks</span>
                       </div>
                     </div>
 
-                    <div className="flex items-center gap-2 text-sm text-muted-foreground">
-                      <Calendar className="h-4 w-4" />
-                      <span>
-                        Available until{" "}
-                        {new Date(assignment.scheduledEndTime).toLocaleString()}
-                      </span>
-                    </div>
+                    {assignment.scheduled_end_time && (
+                      <div className="flex items-center gap-2 text-sm text-muted-foreground">
+                        <Calendar className="h-4 w-4" />
+                        <span>
+                          Available until{" "}
+                          {new Date(assignment.scheduled_end_time).toLocaleString()}
+                        </span>
+                      </div>
+                    )}
 
                     <Button
                       asChild
@@ -96,7 +181,7 @@ export default function CandidateTests() {
                       disabled={!available}
                       variant={available ? "gradient" : "outline"}
                     >
-                      <Link to={`/candidate/test/${assignment.id}/start`}>
+                      <Link to={`/candidate/test/${assignment.assignment_id}/start`}>
                         <Play className="mr-2 h-4 w-4" />
                         {available ? "Start Test" : "Not Available Yet"}
                       </Link>
@@ -125,19 +210,21 @@ export default function CandidateTests() {
           <h2 className="text-xl font-semibold text-foreground">Upcoming Tests</h2>
           <div className="space-y-2">
             {upcomingAssignments.map((assignment) => {
-              const test = getTest(assignment.testId);
+              const test = getTest(assignment.test_id);
               if (!test) return null;
 
               return (
                 <div
-                  key={assignment.id}
+                  key={assignment.assignment_id}
                   className="flex items-center justify-between rounded-lg border p-4"
                 >
                   <div>
-                    <p className="font-medium">{test.name}</p>
+                    <p className="font-medium">{test.test_name}</p>
                     <p className="text-sm text-muted-foreground">
                       Starts{" "}
-                      {new Date(assignment.scheduledStartTime).toLocaleString()}
+                      {assignment.scheduled_start_time 
+                        ? new Date(assignment.scheduled_start_time).toLocaleString()
+                        : "When available"}
                     </p>
                   </div>
                   <Badge variant="pending">Upcoming</Badge>

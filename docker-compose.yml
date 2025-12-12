@@ -44,7 +44,12 @@ services:
     container_name: talentshire-backend
     environment:
       DATABASE_URL: postgresql://postgres:admin@123@postgres:5432/talentshire
-      MONGO_URL: mongodb://admin:admin@123@mongodb:27017
+      POSTGRES_HOST: postgres
+      POSTGRES_PORT: 5432
+      POSTGRES_DB: talentshire
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: admin@123
+      MONGO_URL: mongodb://admin:admin%40123@mongodb:27017
       MONGO_DB_NAME: talentshire
       API_PORT: 8000
       PYTHONUNBUFFERED: 1
@@ -71,7 +76,7 @@ services:
     environment:
       VITE_API_URL: http://localhost:8000/api
     ports:
-      - "5173:5173"
+      - "8080:8080"
     depends_on:
       - backend
     volumes:

@@ -1,5 +1,7 @@
 import { useParams, Link } from "react-router-dom";
 import { useTestStore } from "@/store/testStore";
+import { useEffect, useState } from "react";
+import { apiClient } from "@/lib/api";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -20,14 +22,51 @@ import {
   Users,
   Edit,
   Send,
+  Loader2,
 } from "lucide-react";
+import { toast } from "sonner";
 
 export default function TestDetails() {
   const { testId } = useParams<{ testId: string }>();
-  const { tests, assignments, publishTest } = useTestStore();
+  const { publishTest } = useTestStore();
+  const [test, setTest] = useState<any>(null);
+  const [loading, setLoading] = useState(true);
 
-  const test = tests.find((t) => t.id === testId);
-  const testAssignments = assignments.filter((a) => a.testId === testId);
+  useEffect(() => {
+    if (!testId) return;
+    setLoading(true);
+    apiClient.getTest(testId)
+      .then((resp: any) => {
+        if (resp?.success && resp?.data) {
+          setTest(resp.data);
+        } else if (resp?.data) {
+          setTest(resp.data);
+        } else {
+          setTest(null);
+        }
+      })
+      .catch(() => setTest(null))
+      .finally(() => setLoading(false));
+  }, [testId]);
+
+  const handlePublish = async () => {
+    if (!testId) return;
+    try {
+      await publishTest(testId);
+      setTest((prev: any) => prev ? { ...prev, status: 'active' } : prev);
+      toast.success("Test published successfully!");
+    } catch (e) {
+      toast.error("Failed to publish test");
+    }
+  };
+
+  if (loading) {
+    return (
+      <div className="flex items-center justify-center py-16">
+        <Loader2 className="h-8 w-8 animate-spin text-primary" />
+      </div>
+    );
+  }
 
   if (!test) {
     return (
@@ -46,10 +85,10 @@ export default function TestDetails() {
     );
   }
 
-  const totalPoints = [
-    ...test.mcqQuestions.map((q) => q.points),
-    ...test.codingQuestions.map((q) => q.points),
-  ].reduce((a, b) => a + b, 0);
+  const testName = test.test_name || test.name || 'Untitled Test';
+  const duration = test.duration_minutes || test.duration || 60;
+  const status = test.status || 'draft';
+  const description = test.description || '';
 
   return (
     <div className="space-y-6 animate-fade-in">
@@ -63,19 +102,19 @@ export default function TestDetails() {
             </Link>
           </Button>
           <div className="flex items-center gap-3">
-            <h1 className="text-3xl font-bold text-foreground">{test.name}</h1>
-            <Badge variant={test.status as any}>{test.status}</Badge>
+            <h1 className="text-3xl font-bold text-foreground">{testName}</h1>
+            <Badge variant={status === 'active' ? 'success' : status === 'draft' ? 'secondary' : 'default'}>{status}</Badge>
           </div>
-          <p className="text-muted-foreground">{test.description}</p>
+          <p className="text-muted-foreground">{description}</p>
         </div>
         <div className="flex items-center gap-2">
-          {test.status === "draft" && (
+          {status === "draft" && (
             <>
               <Button variant="outline">
                 <Edit className="mr-2 h-4 w-4" />
                 Edit
               </Button>
-              <Button onClick={() => publishTest(test.id)}>
+              <Button onClick={handlePublish}>
                 <Send className="mr-2 h-4 w-4" />
                 Publish
               </Button>
@@ -93,7 +132,7 @@ export default function TestDetails() {
             </div>
             <div>
               <p className="text-sm text-muted-foreground">Duration</p>
-              <p className="text-xl font-semibold">{test.duration} min</p>
+              <p className="text-xl font-semibold">{duration} min</p>
             </div>
           </CardContent>
         </Card>
@@ -103,8 +142,8 @@ export default function TestDetails() {
               <FileText className="h-5 w-5 text-primary" />
             </div>
             <div>
-              <p className="text-sm text-muted-foreground">MCQ Questions</p>
-              <p className="text-xl font-semibold">{test.mcqQuestions.length}</p>
+              <p className="text-sm text-muted-foreground">Total Marks</p>
+              <p className="text-xl font-semibold">{test.total_marks || 100}</p>
             </div>
           </CardContent>
         </Card>
@@ -114,8 +153,8 @@ export default function TestDetails() {
               <Code className="h-5 w-5 text-primary" />
             </div>
             <div>
-              <p className="text-sm text-muted-foreground">Coding Questions</p>
-              <p className="text-xl font-semibold">{test.codingQuestions.length}</p>
+              <p className="text-sm text-muted-foreground">Passing Marks</p>
+              <p className="text-xl font-semibold">{test.passing_marks || 40}</p>
             </div>
           </CardContent>
         </Card>
@@ -125,131 +164,31 @@ export default function TestDetails() {
               <Users className="h-5 w-5 text-primary" />
             </div>
             <div>
-              <p className="text-sm text-muted-foreground">Assignments</p>
-              <p className="text-xl font-semibold">{testAssignments.length}</p>
+              <p className="text-sm text-muted-foreground">Status</p>
+              <p className="text-xl font-semibold capitalize">{status}</p>
             </div>
           </CardContent>
         </Card>
       </div>
 
-      {/* Content Tabs */}
-      <Tabs defaultValue="questions" className="space-y-4">
-        <TabsList>
-          <TabsTrigger value="questions">Questions</TabsTrigger>
-          <TabsTrigger value="assignments">Assignments</TabsTrigger>
-        </TabsList>
-
-        <TabsContent value="questions" className="space-y-4">
-          {/* MCQ Questions */}
-          <Card>
-            <CardHeader>
-              <CardTitle className="text-lg">MCQ Questions ({test.mcqQuestions.length})</CardTitle>
-            </CardHeader>
-            <CardContent>
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>#</TableHead>
-                    <TableHead>Question</TableHead>
-                    <TableHead>Difficulty</TableHead>
-                    <TableHead>Points</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {test.mcqQuestions.map((q, index) => (
-                    <TableRow key={q.id}>
-                      <TableCell className="font-medium">{index + 1}</TableCell>
-                      <TableCell className="max-w-md truncate">{q.question}</TableCell>
-                      <TableCell>
-                        <Badge variant={q.difficulty}>{q.difficulty}</Badge>
-                      </TableCell>
-                      <TableCell>{q.points}</TableCell>
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
-            </CardContent>
-          </Card>
-
-          {/* Coding Questions */}
-          <Card>
-            <CardHeader>
-              <CardTitle className="text-lg">Coding Questions ({test.codingQuestions.length})</CardTitle>
-            </CardHeader>
-            <CardContent>
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>#</TableHead>
-                    <TableHead>Title</TableHead>
-                    <TableHead>Difficulty</TableHead>
-                    <TableHead>Language</TableHead>
-                    <TableHead>Points</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {test.codingQuestions.map((q, index) => (
-                    <TableRow key={q.id}>
-                      <TableCell className="font-medium">{index + 1}</TableCell>
-                      <TableCell>{q.title}</TableCell>
-                      <TableCell>
-                        <Badge variant={q.difficulty}>{q.difficulty}</Badge>
-                      </TableCell>
-                      <TableCell>{q.language}</TableCell>
-                      <TableCell>{q.points}</TableCell>
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
-            </CardContent>
-          </Card>
-        </TabsContent>
-
-        <TabsContent value="assignments">
-          <Card>
-            <CardHeader>
-              <CardTitle className="text-lg">Assigned Candidates ({testAssignments.length})</CardTitle>
-            </CardHeader>
-            <CardContent>
-              {testAssignments.length > 0 ? (
-                <Table>
-                  <TableHeader>
-                    <TableRow>
-                      <TableHead>Candidate</TableHead>
-                      <TableHead>Email</TableHead>
-                      <TableHead>Scheduled</TableHead>
-                      <TableHead>Status</TableHead>
-                      <TableHead>Score</TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {testAssignments.map((a) => (
-                      <TableRow key={a.id}>
-                        <TableCell className="font-medium">{a.candidateName}</TableCell>
-                        <TableCell>{a.candidateEmail}</TableCell>
-                        <TableCell>
-                          {new Date(a.scheduledStartTime).toLocaleDateString()} -{" "}
-                          {new Date(a.scheduledEndTime).toLocaleDateString()}
-                        </TableCell>
-                        <TableCell>
-                          <Badge variant={a.status}>{a.status.replace("_", " ")}</Badge>
-                        </TableCell>
-                        <TableCell>
-                          {a.score !== undefined ? `${a.score}%` : "-"}
-                        </TableCell>
-                      </TableRow>
-                    ))}
-                  </TableBody>
-                </Table>
-              ) : (
-                <div className="text-center py-8 text-muted-foreground">
-                  No candidates assigned yet
-                </div>
-              )}
-            </CardContent>
-          </Card>
-        </TabsContent>
-      </Tabs>
+      {/* Info Card */}
+      <Card>
+        <CardHeader>
+          <CardTitle className="text-lg">Test Details</CardTitle>
+        </CardHeader>
+        <CardContent>
+          <div className="grid gap-4 md:grid-cols-2">
+            <div>
+              <p className="text-sm text-muted-foreground">Test ID</p>
+              <p className="font-mono text-sm">{test.test_id}</p>
+            </div>
+            <div>
+              <p className="text-sm text-muted-foreground">Created At</p>
+              <p>{test.created_at ? new Date(test.created_at).toLocaleString() : 'N/A'}</p>
+            </div>
+          </div>
+        </CardContent>
+      </Card>
     </div>
   );
 }

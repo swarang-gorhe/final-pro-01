@@ -1,0 +1,271 @@
+question_id,question_text,option_a,option_b,option_c,option_d,correct_answer,difficulty,language,explanation,tags,marks,created_at
+aa18b9cc-663a-40b8-8047-ff6adfb0144e,Which keyword is used to define a function in Python?,def,func,define,lambda,A,Easy,Python,,{},1,2025-12-11 18:57:28.273957
+84973cb3-2fd6-42d7-958f-751bd4ce97e4,The built-in print() function writes output to which stream by default?,Standard output (stdout),Standard error (stderr),GPU console,A file,A,Easy,Python,,{},1,2025-12-11 18:57:28.273957
+cc17dd19-1632-4b43-bdfa-6a9b80a9441c,"What is the result of len(""abc"")?",1,2,3,4,C,Easy,Python,,{},1,2025-12-11 18:57:28.273957
+19f2904c-581e-4eff-823c-7a9281c79fed,Which built-in data type is unordered and stores unique elements?,list,tuple,set,dict,C,Easy,Python,,{},1,2025-12-11 18:57:28.273957
+09ec03f0-934f-42cb-9685-17ebd039c7a3,How do you start a single-line comment in Python?,#,//,<!--,/*,A,Easy,Python,,{},1,2025-12-11 18:57:28.273957
+133a1d47-42c3-4b1b-9c42-2c0ba64346e8,Which list method adds an item to the end?,push,add,append,insert,C,Easy,Python,,{},1,2025-12-11 18:57:28.273957
+afd17382-a8bc-4bb7-9c80-4a75cabf0fef,Which statement about tuples is true?,Tuples are immutable,Tuples are always empty,Tuples are dictionaries,Tuples are sets,A,Easy,Python,,{},1,2025-12-11 18:57:28.273957
+03dbc29b-1bb2-4150-b352-450649eba9fb,Which operator is used for exponentiation?,^,**,exp,^^,B,Easy,Python,,{},1,2025-12-11 18:57:28.273957
+5077d10c-0ed6-4553-8b2a-6a8f0f342afc,Which keyword is used to import a module?,import,include,use,module,A,Easy,Python,,{},1,2025-12-11 18:57:28.273957
+3bf7336b-4e91-4b2f-adf1-65f61563726c,What does range(3) produce when iterated?,"0, 1, 2","1, 2, 3","2, 3, 4","3, 2, 1",A,Easy,Python,,{},1,2025-12-11 18:57:28.273957
+04784b46-b21a-4497-8d6b-070c5dacfc9d,Using a variable before it is assigned will raise which error?,TypeError,ValueError,NameError,KeyError,C,Easy,Python,,{},1,2025-12-11 18:57:28.273957
+9eedf28f-05e1-4fc0-86e0-ec12ad27b5da,Which built-in function returns the type of an object?,objtype(),type(),typeof(),class(),B,Easy,Python,,{},1,2025-12-11 18:57:28.273957
+1dd5a1c7-238a-436f-a21d-cbbeb4a5b543,Which string method converts letters to uppercase?,capitalize(),upper(),toUpper(),uppercase(),B,Easy,Python,,{},1,2025-12-11 18:57:28.273957
+036ba4b1-e11b-42a8-95b5-4418a9290f58,How do you convert a numeric string to an int?,"int(""5"")","toInt(""5"")","parseInt(""5"")","Number(""5"")",A,Easy,Python,,{},1,2025-12-11 18:57:28.273957
+709ee2ca-8efb-4b19-a294-7bec3624513f,Which library is commonly used to generate random numbers?,math,statistics,random,numbers,C,Easy,Python,,{},1,2025-12-11 18:57:28.273957
+a6ea68b3-e2f1-4db7-9c98-bd3040b3c56a,Which operator performs floor division?,//,/,%,**,A,Easy,Python,,{},1,2025-12-11 18:57:28.273957
+9c7947f1-1636-40b9-b4a3-ee3af01e0460,Which expression evaluates to True?,bool(0),"bool("""")",bool([]),bool(1),D,Easy,Python,,{},1,2025-12-11 18:57:28.273957
+9fd7d365-e473-4698-82a3-4ea531f1b93c,How do you create a dictionary?,{'a': 1},"['a', 1]","('a', 1)","{'a', 1}",A,Easy,Python,,{},1,2025-12-11 18:57:28.273957
+5dd239fb-fa12-45c0-b204-0fad77ec998b,Python uses which syntax to define code blocks?,Curly braces {},Semicolons ;,Indentation,Parentheses (),C,Easy,Python,,{},1,2025-12-11 18:57:28.273957
+60a3c1fc-096b-4802-9235-e16c6f57e510,What is None in Python?,A string,A null-like singleton,An integer,A boolean,B,Easy,Python,,{},1,2025-12-11 18:57:28.273957
+f7d8da41-0542-4811-a946-1d410b9b8d6a,Common file extension for Python source files is?,.py,.python,.p,.pt,A,Easy,Python,,{},1,2025-12-11 18:57:28.273957
+5f2ea559-0e9f-44b3-a24e-cec1cb894f71,Which function reads user input from the console?,read(),scan(),input(),stdin(),C,Easy,Python,,{},1,2025-12-11 18:57:28.273957
+21fc67c7-2840-4eba-907e-b84e55466509,Which built-in returns the number of items in a list?,len(list),size(list),count(list),length(list),A,Easy,Python,,{},1,2025-12-11 18:57:28.273957
+7a031404-4ff7-4c1d-9d6c-2fef9387ddd8,Which loop iterates over all items in a list?,while i < len(list):,for x in list:,repeat list:,foreach(list),B,Easy,Python,,{},1,2025-12-11 18:57:28.273957
+2d2dd9a4-ac76-45ab-bfa4-fa575292060c,Which are boolean operators in Python?,"&&, ||, !","and, or",not only,"and, or, not",D,Easy,Python,,{},1,2025-12-11 18:57:28.273957
+9e7528fd-9e18-4081-99de-3bf44b76817f,Which expression raises ZeroDivisionError?,1/0,0/1,1//1,1%1,A,Easy,Python,,{},1,2025-12-11 18:57:28.273957
+4eca82c8-86c0-452f-9386-4e221aa644fc,Which module provides common math functions like sqrt?,cmath,math,numbers,random,B,Easy,Python,,{},1,2025-12-11 18:57:28.273957
+2d0d4a07-3c6c-48a4-acbb-285a317fc327,Which data structure stores key-value pairs?,list,set,dict,tuple,C,Easy,Python,,{},1,2025-12-11 18:57:28.273957
+78fbd554-a0f6-486c-8ea9-964a5fc789f3,What does s[0:3] return for s='hello'?,'hel','ello','he','hell',A,Easy,Python,,{},1,2025-12-11 18:57:28.273957
+d94d7de1-7dfd-45c8-8940-f6c936d5b749,What does '==' check compared to 'is'?,Value equality,Identity only,Reference count,Type equality,A,Easy,Python,,{},1,2025-12-11 18:57:28.273957
+efa846fc-c8de-471d-ad32-6b1a2d8d5f8b,Which symbol is used to declare a decorator?,@,#,$,&,A,Easy,Python,,{},1,2025-12-11 18:57:28.273957
+a71df29b-49e0-4e2b-a6f6-46902d74ebf9,Which keyword defines a generator?,return,yield,generate,yield from,B,Easy,Python,,{},1,2025-12-11 18:57:28.273957
+1c537080-92f3-4fc2-841b-1be2a046191d,Which module provides iterator building blocks?,functools,collections,itertools,operator,C,Easy,Python,,{},1,2025-12-11 18:57:28.273957
+5dadae27-655f-4f70-a0a3-095749eae298,What does collections.Counter do?,Counts hashable items,Sorts a list,Creates default values,Hashes strings,A,Easy,Python,,{},1,2025-12-11 18:57:28.273957
+4a691e1c-d821-47b9-9749-73c00e5f02c6,Which class provides default values for missing dict keys?,Counter,defaultdict,dict,OrderedDict,B,Easy,Python,,{},1,2025-12-11 18:57:28.273957
+a76b89ed-34da-4d22-9c87-cc74c4587b58,Context managers implement which methods?,__enter__ and __exit__,open and close,start and stop,begin and end,A,Easy,Python,,{},1,2025-12-11 18:57:28.273957
+11302f6a-5a72-45b7-b490-d920c01b7e71,What does a lambda expression create?,An anonymous function,A generator,A class,A module,A,Easy,Python,,{},1,2025-12-11 18:57:28.273957
+3b2fd9c2-537b-4703-8ed2-f564b5b54cee,Generator expression vs list comprehension: which is lazy?,List comprehension,Both eager,Generator expression,Neither,C,Easy,Python,,{},1,2025-12-11 18:57:28.273957
+da6b134e-228d-4e73-8377-66c28beb7756,Which statement about copy vs deepcopy is true?,copy copies nested objects deeply,deepcopy copies nested objects,Both are shallow,Neither exists,B,Easy,Python,,{},1,2025-12-11 18:57:28.273957
+f66df60b-6f2e-4796-a203-feb647614273,"In CPython, what does the GIL restrict?",File I/O,Multiple threads executing Python bytecode at once,Network sockets,Multiprocessing,B,Easy,Python,,{},1,2025-12-11 18:57:28.273957
+65702d40-eeab-4111-b0b1-9d6dd32b47aa,Which library is commonly used for HTTP requests?,urllib3 only,requests,smtplib,http.server,B,Easy,Python,,{},1,2025-12-11 18:57:28.273957
+b63865b3-c00b-4518-9d68-972ad31813a3,What is a dataclass used for?,Reducing boilerplate for data containers,Networking,Testing,GUI,A,Easy,Python,,{},1,2025-12-11 18:57:28.273957
+1d91c98c-b053-4543-b510-6bc491698130,Type hints are defined in which module?,hinting,types,typing,typehints,C,Easy,Python,,{},1,2025-12-11 18:57:28.273957
+9e4e3f48-cda4-47a7-851a-2e998b271767,How to open a file safely ensuring it closes?,open(); close() manually,with open(...) as f:,contextlib.suppress,file.open(),B,Easy,Python,,{},1,2025-12-11 18:57:28.273957
+1f2357f9-41f9-49fe-9204-319002e9d764,Which is the highest logging level?,ERROR,WARNING,INFO,CRITICAL,D,Easy,Python,,{},1,2025-12-11 18:57:28.273957
+5ce8b752-864e-47a0-8499-1da82c1c134c,Which module provides an object-oriented filesystem path API?,os.path,path,pathlib,glob,C,Easy,Python,,{},1,2025-12-11 18:57:28.273957
+79fc8a3d-cc58-4144-b7b7-d5206b7a5844,How do you declare an async function?,def async():,async def func():,await def func():,def await():,B,Easy,Python,,{},1,2025-12-11 18:57:28.273957
+262e0f57-5845-4ba7-988a-e188978b0ac2,Which function runs a coroutine and manages the event loop?,asyncio.create_task,asyncio.run,await run(),loop.new_task,B,Easy,Python,,{},1,2025-12-11 18:57:28.273957
+a7c7d6af-116e-41bc-b0d4-771c29aaf9e2,What does enumerate(iterable) return?,Only values,Only indices,Pairs of index and value,A set,C,Easy,Python,,{},1,2025-12-11 18:57:28.273957
+c6857fd8-e548-4a58-96db-e8a647f27ead,What does @property provide?,Static methods,Class methods,Managed attributes with getters,Package import,C,Easy,Python,,{},1,2025-12-11 18:57:28.273957
+f70926ae-33e7-40c3-8e09-7f7adcb4cca1,__repr__ is intended to be:,User-friendly string,Unambiguous developer representation,Logging only,Binary dump,B,Easy,Python,,{},1,2025-12-11 18:57:28.273957
+2625322d-7436-415d-b786-096c0754c04c,Which tool installs Python packages?,pip,apt,conda only,yum,A,Easy,Python,,{},1,2025-12-11 18:57:28.273957
+cd19a787-fc59-4611-92f8-525652659c5b,Which module creates virtual environments?,virtualenv only,venv,pipenv,env,B,Easy,Python,,{},1,2025-12-11 18:57:28.273957
+5ea9a47d-e29f-4f74-bdbe-4eb0c8743d91,Which except clause catches most built-in exceptions?,except BaseException,except Exception,except Error,except Throwable,B,Easy,Python,,{},1,2025-12-11 18:57:28.273957
+cb5b5935-fa5c-4428-b8b1-8ade94189f45,"In Python 3, map() returns:",A list,A tuple,An iterator,A set,C,Easy,Python,,{},1,2025-12-11 18:57:28.273957
+84fffea4-3771-45e9-afe0-971d497f459e,Which parameter customizes sorting in sorted()?,cmp,key,sortBy,compare,B,Easy,Python,,{},1,2025-12-11 18:57:28.273957
+b28ca6e7-4634-4ed7-a0ea-2929b1c27523,functools.lru_cache does what?,Caches function results,Logs calls,Measures time,Raises errors,A,Easy,Python,,{},1,2025-12-11 18:57:28.273957
+273836c2-45b8-4877-94f6-d3c9e160220c,json.loads does:,Serializes object to JSON string,Parses JSON string to Python object,Reads a file,Validates schema,B,Easy,Python,,{},1,2025-12-11 18:57:28.273957
+0092381d-9832-4bb5-94d4-a0a026fced39,Which module helps parse command line arguments?,args,sys,argparse,cli,C,Easy,Python,,{},1,2025-12-11 18:57:28.273957
+846ef41d-9405-472e-b4b9-7a9575e727c6,"What does zip(iter1, iter2) return in Python 3?",A list of pairs,An iterator of tuples pairing elements,A dictionary,A set of elements,B,Easy,Python,,{},1,2025-12-11 18:57:28.273957
+df8859d0-d13c-442f-a8f0-b662501475b7,Which methods form the descriptor protocol?,__get__ and __repr__,__setattr__ and __delattr__,"__get__, __set__, __delete__",__init__ and __new__,C,Easy,Python,,{},1,2025-12-11 18:57:28.273957
+1cdff5fa-7cc4-4313-a21c-f19a8d62e013,ClassName.mro() returns:,Method reference objects,A list of methods,The method resolution order,Output of dir(),C,Easy,Python,,{},1,2025-12-11 18:57:28.273957
+09f35b10-1812-4b0a-9c63-419fff821a34,Which statement about asyncio's event loop is true?,It is multithreaded by default,It cooperatively schedules coroutines in a single thread,It requires multiprocessing,It cannot run tasks concurrently,B,Easy,Python,,{},1,2025-12-11 18:57:28.273957
+f214f974-1eff-46b2-a306-fbec73184828,concurrent.futures provides:,Only ThreadPoolExecutor,Only ProcessPoolExecutor,None of these,Both ThreadPoolExecutor and ProcessPoolExecutor,D,Easy,Python,,{},1,2025-12-11 18:57:28.273957
+1799e603-8f27-4b63-9d2a-c07a1508c719,contextlib.contextmanager decorator allows:,Creating threads,Generator-based context managers,Compiling modules,Encrypting files,B,Easy,Python,,{},1,2025-12-11 18:57:28.273957
+06bd5344-043f-4f18-88da-a1fbe51b24a3,memoryview enables:,Copy-on-write strings,Zero-copy slicing of bytes-like objects,Thread-safe lists,Faster dict lookups,B,Easy,Python,,{},1,2025-12-11 18:57:28.273957
+0adf5db3-2392-499a-b592-3c7369df6413,multiprocessing bypasses the GIL because:,It uses threads,It uses multiple processes,It disables GIL,It uses async,B,Easy,Python,,{},1,2025-12-11 18:57:28.273957
+d3df210c-2266-4a9a-aca9-fc39e6fd61f4,weakref allows:,Preventing GC,Faster hashing,References that don't increase refcount,Immutable objects,C,Easy,Python,,{},1,2025-12-11 18:57:28.273957
+1fe1419a-26a9-402f-b71a-4cc6bf22c849,Using __slots__ in a class:,Adds dynamic attributes,Removes __dict__ to save memory,Enables metaclasses,Disables methods,B,Easy,Python,,{},1,2025-12-11 18:57:28.273957
+ff5f8484-4eb8-4a54-8ea6-4e46c097f702,__new__ is called:,After __init__,Before __init__ when creating an instance,Only for dataclasses,Only for ABCs,B,Easy,Python,,{},1,2025-12-11 18:57:28.273957
+a426d2c0-d9ff-45e7-a0f8-fdf74481cd8b,Which module supports abstract base classes?,abc,abstract,bases,types,A,Easy,Python,,{},1,2025-12-11 18:57:28.273957
+cb841270-0d85-4cb5-a3b5-1194ed85daf1,Dynamic imports can be done via:,importlib,dynimport,pkgutil only,sys.argv,A,Easy,Python,,{},1,2025-12-11 18:57:28.273957
+8d2a10ee-4d0b-4c73-8cfd-9aef4517566b,To obtain a function's signature programmatically use:,inspect.signature,hash(),repr(),signature(),A,Easy,Python,,{},1,2025-12-11 18:57:28.273957
+b8257b1d-420a-4b34-b230-96dc6bd961ea,What does 'yield from' do?,Delegates to a subgenerator,Creates a thread,Exits a generator,Flushes buffers,A,Easy,Python,,{},1,2025-12-11 18:57:28.273957
+663d4640-84fc-4180-85f1-c4a4825e31cf,asyncio.gather(...) does:,Sequentially runs coroutines,Run multiple coroutines concurrently and collect results,Creates processes,Blocks the loop,B,Easy,Python,,{},1,2025-12-11 18:57:28.273957
+c446c50e-0e6d-4c4f-b0f8-efbc426b6b48,A finally block:,Executes only when no exception occurs,Executes only on exceptions,Executes regardless of exceptions,Is ignored,C,Easy,Python,,{},1,2025-12-11 18:57:28.273957
+02ad4393-0fad-44cd-8f0f-00e5e09d438a,decimal.Decimal is used for:,Complex numbers,Fixed-point decimal arithmetic,Random numbers,Binary packing,B,Easy,Python,,{},1,2025-12-11 18:57:28.273957
+cba77444-a1bb-46dc-95c0-a7d189572281,fractions.Fraction represents:,Irrational numbers,Rational numbers as numerator/denominator,Decimals,Matrices,B,Easy,Python,,{},1,2025-12-11 18:57:28.273957
+bb77b955-efda-413d-b2d6-f38239f84179,pickle module:,Is safe for untrusted data,Serializes and deserializes Python objects,Compiles Python code,Encrypts data,B,Easy,Python,,{},1,2025-12-11 18:57:28.273957
+9d45de59-d419-4a68-b451-819fd2321086,ctypes allows:,Calling C libraries from Python,Parsing JSON,Creating GUIs,Networking,A,Easy,Python,,{},1,2025-12-11 18:57:28.273957
+43e369bd-5116-4148-8e09-f2301c7f4aa0,Which is TRUE about dict keys?,Mutable objects are safe as keys,Objects used as keys should be immutable and hashable,Keys can be lists,Keys must be strings,B,Easy,Python,,{},1,2025-12-11 18:57:28.273957
+2609dae8-5058-460e-bcc7-f8366a6cfbd0,Which lock is reentrant in threading?,Lock,RLock,Semaphore,Event,B,Easy,Python,,{},1,2025-12-11 18:57:28.273957
+972da9b6-08de-4e89-818b-5cce1d7532c3,asyncio.create_task returns:,A Thread,A Process,A Task object,A Future only,C,Easy,Python,,{},1,2025-12-11 18:57:28.273957
+f0e683e6-2e22-44bb-99ad-aafc14e6eb2c,functools.partial is used to:,Delay execution,Fix some args of a function and create a new callable,Profile functions,Validate inputs,B,Easy,Python,,{},1,2025-12-11 18:57:28.273957
+4335438f-1170-47f4-832d-58161dedf06f,sys.setrecursionlimit changes:,Thread stack size,Max recursion depth,GIL behavior,Event loop,B,Easy,Python,,{},1,2025-12-11 18:57:28.273957
+c7c05e8e-6ed7-4128-a85c-50e52d26713b,logger.propagate controls:,Formatter style,Whether records bubble to ancestor loggers,File handlers only,Log level,B,Easy,Python,,{},1,2025-12-11 18:57:28.273957
+1ded7af0-51b4-4613-8abc-ea03343498d0,Which queue is process-safe?,queue.Queue,multiprocessing.Queue,collections.deque,asyncio.Queue only,B,Easy,Python,,{},1,2025-12-11 18:57:28.273957
+80f297f3-979a-4715-9f57-45b5a33aeee9,The struct module is used for:,Parsing XML,Packing/unpacking binary data,Sorting lists,Networking,B,Easy,Python,,{},1,2025-12-11 18:57:28.273957
+202ed9e3-0985-4a2e-bde2-fad38d4daf03,selectors module provides:,Thread scheduling,High-level I/O multiplexing,HTTP client,File encryption,B,Easy,Python,,{},1,2025-12-11 18:57:28.273957
+c7370fa7-066e-417b-8645-7c193324fdd6,tempfile.TemporaryDirectory does:,Creates a temp directory and deletes it on cleanup,Creates only files,Disables GC,Allocates shared memory,A,Easy,Python,,{},1,2025-12-11 18:57:28.273957
+7132e6bb-26fc-4982-8214-79a4606ddd7c,What is the correct entry point method signature in Java?,public static void main(String[] args),void main(),public void Main(String[] args),static main(String[]),A,Easy,Java,,{},1,2025-12-11 18:57:28.273957
+7e4af784-12c2-4ce1-be1c-8b9ed9f0a5ff,Strings in Java are:,Immutable,Mutable,Pointers,Value types,A,Easy,Java,,{},1,2025-12-11 18:57:28.273957
+7b62fb1c-d099-4e92-af33-cb81c0a6efa0,Which package contains ArrayList?,java.io,java.util,java.lang,java.net,B,Easy,Java,,{},1,2025-12-11 18:57:28.273957
+b0276556-a325-4fe5-911a-826df2825727,Which is a primitive type?,int,String,Integer,List,A,Easy,Java,,{},1,2025-12-11 18:57:28.273957
+6260f98c-a2e3-4978-a41c-04b57b34e711,Which operator compares primitive equality?,equals,==,compareTo,equalsIgnoreCase,B,Easy,Java,,{},1,2025-12-11 18:57:28.273957
+90cd4b1f-e01f-4a13-b854-f2f1ab2e3e4f,Which class reads input from console easily?,BufferedReader only,Scanner,InputStream,Console,B,Easy,Java,,{},1,2025-12-11 18:57:28.273957
+60d7ba45-1cdc-49ee-b543-5288d00bd785,How to print to console?,System.out.println,Console.write,stdout.print,Print(),A,Easy,Java,,{},1,2025-12-11 18:57:28.273957
+4897ef52-a513-4e7e-920e-f8924fc2b327,Which collection disallows duplicate elements?,List,ArrayList,Queue,Set,D,Easy,Java,,{},1,2025-12-11 18:57:28.273957
+370e21e9-b868-4b05-a07e-463f7776f5d6,Which loop is best to iterate elements of an array?,while,do-while,enhanced for (for-each),switch,C,Easy,Java,,{},1,2025-12-11 18:57:28.273957
+98da8398-f56b-4fa7-8e9b-4045593d6d7d,Uninitialized local variables have:,Default 0,Compile-time error,Default null,Default false,B,Easy,Java,,{},1,2025-12-11 18:57:28.273957
+20de913a-91ea-4369-a207-e81630089522,Keyword to derive from a superclass?,extends,inherits,super,implements,A,Easy,Java,,{},1,2025-12-11 18:57:28.273957
+f3962e5a-e7c3-459a-8e2c-51c8e2e46765,Keyword to implement an interface?,extends,include,implements,interface,C,Easy,Java,,{},1,2025-12-11 18:57:28.273957
+1d556942-5762-43e4-8748-b14ef7cb58d4,Access without modifier is:,private,package-private (default),protected,public,B,Easy,Java,,{},1,2025-12-11 18:57:28.273957
+73eec6d9-4cbb-4407-aa81-23d34addcb81,final variables:,Can be reassigned,Cannot be reassigned,Are always static,Are always public,B,Easy,Java,,{},1,2025-12-11 18:57:28.273957
+1eadd1db-c695-4392-8c7c-6f5ff925b89a,Which is a checked exception?,IOException,NullPointerException,ArithmeticException,IndexOutOfBoundsException,A,Easy,Java,,{},1,2025-12-11 18:57:28.273957
+93461e18-2962-426e-bef7-a597d17a0bf3,Which method concatenates Strings (method form)?,concat(),append(),join(),merge(),A,Easy,Java,,{},1,2025-12-11 18:57:28.273957
+a47043a2-7bb1-4fd5-8d02-73adbf9d419a,JVM stands for:,Java Virtual Machine,Java Vendor Manager,Just Virtual Memory,Java Visual Model,A,Easy,Java,,{},1,2025-12-11 18:57:28.273957
+94f69770-a94a-4434-9906-a192a0b4eb6b,Which map maintains insertion order?,HashMap,TreeMap,Hashtable,LinkedHashMap,D,Easy,Java,,{},1,2025-12-11 18:57:28.273957
+aafba573-09f0-45f9-8b90-6271ac4f7e75,"For objects, which compares content equality by convention?",==,equals(),compareTo(),hashCode(),B,Easy,Java,,{},1,2025-12-11 18:57:28.273957
+1426b28d-b2ce-480b-bdb1-85d7f38ee3b2,Which class supports arbitrary-precision integers?,BigInteger,Long,Integer,BigDecimal,A,Easy,Java,,{},1,2025-12-11 18:57:28.273957
+1017c9de-d934-49da-821b-11eb688be0b9,StringBuilder is:,Immutable,Mutable and not synchronized,Mutable and synchronized,A collection,B,Easy,Java,,{},1,2025-12-11 18:57:28.273957
+f6106eec-2d5c-4b97-820a-aef5bb5c0289,Preferred interface for task to run in a thread:,Callable only,Runnable,Thread,Future,B,Easy,Java,,{},1,2025-12-11 18:57:28.273957
+b9cffd5e-2153-4a03-8223-d78d423131f6,switch supports (modern Java):,Only int,Only String,"int, enum, String",Only enum,C,Easy,Java,,{},1,2025-12-11 18:57:28.273957
+65f2650e-4997-4f86-b7b5-c1f6567d051c,try-with-resources requires objects implementing:,Closeable only,Serializable,AutoCloseable,Readable,C,Easy,Java,,{},1,2025-12-11 18:57:28.273957
+01a096a9-feac-4f5d-9684-f866a04b1834,Array indices start at:,1,0,-1,Depends on JVM,B,Easy,Java,,{},1,2025-12-11 18:57:28.273957
+a171533b-640c-4151-bb4f-3e9856355a59,Which map stores keys without order and allows one null key?,HashMap,TreeMap,LinkedHashMap,Hashtable,A,Easy,Java,,{},1,2025-12-11 18:57:28.273957
+ba5e3938-4e20-4010-ba12-ff89cf77b237,What does new int[5].length return?,4,5,6,Undefined,B,Easy,Java,,{},1,2025-12-11 18:57:28.273957
+6084581b-454e-4b28-8a9a-c14fd77a7bd4,Java source file extension is:,.java,.class,.jar,.jav,A,Easy,Java,,{},1,2025-12-11 18:57:28.273957
+da591db2-0c94-4c9b-b6ba-b179b05a0551,JAR stands for:,Java ARchive,Java ARray,Just A Runtime,Java Application Resource,A,Easy,Java,,{},1,2025-12-11 18:57:28.273957
+6fa35a06-71fa-43e5-a87d-c77d7b388894,Which library is commonly used for unit testing in Java?,JUnit,Mockito,TestNG only,Hamcrest,A,Easy,Java,,{},1,2025-12-11 18:57:28.273957
+f6bbdd58-c344-4c5e-babf-6acb8ff05471,Generics: List<String> can hold:,Any type,Only String objects,Only primitives,Only Integer,B,Easy,Java,,{},1,2025-12-11 18:57:28.273957
+79cee739-1a40-4a60-b294-7850202d24db,HashMap allows:,No null keys,One null key and multiple null values,Multiple null keys,No null values,B,Easy,Java,,{},1,2025-12-11 18:57:28.273957
+6363c09b-b2b6-4374-a5ba-f642ff9beb05,Comparable is used to:,Define natural order via compareTo,Define external order,Compute hashCode,Clone objects,A,Easy,Java,,{},1,2025-12-11 18:57:28.273957
+e74d53e3-f2c8-40dc-a2be-855698871ee3,Comparator is used to:,Define external order (compare),Define natural order,Sort arrays only,Compare primitives,A,Easy,Java,,{},1,2025-12-11 18:57:28.273957
+188f1cbe-b94a-446c-9049-cba55635a76c,StringBuffer vs StringBuilder:,StringBuffer is synchronized; StringBuilder is not,Both synchronized,Both unsynchronized,Neither exists,A,Easy,Java,,{},1,2025-12-11 18:57:28.273957
+5b85a5f2-baee-446a-8142-625b9cd20990,equals/hashCode contract says:,Equal objects may have different hashCodes,hashCode is optional,Equal objects must have equal hashCodes,hashCode must be prime,C,Easy,Java,,{},1,2025-12-11 18:57:28.273957
+745543d7-d56c-45b9-b38d-249f1614bcbf,NIO classes for path/file handling include:,java.io.File only,java.nio.file.Path and Files,java.net.Path,java.nio.Path only,B,Easy,Java,,{},1,2025-12-11 18:57:28.273957
+323b680c-f6a9-4fe2-8c62-994be052708d,Streams API: map(...) does:,Filters elements,Transforms each element,Aggregates elements,Sorts elements,B,Easy,Java,,{},1,2025-12-11 18:57:28.273957
+71246c4c-e578-44ec-84ec-1873d6fa8ec5,Collect a stream to a List:,toList() only,collect(Collectors.toList()),asList(),arrayList(),B,Easy,Java,,{},1,2025-12-11 18:57:28.273957
+ed0fcad9-9cf7-4351-869b-96407b6a5ad4,Optional method to supply a default value:,get(),orElse(...),isPresent(),orElseGet() only,B,Easy,Java,,{},1,2025-12-11 18:57:28.273957
+f3137e1b-2527-4d34-a43e-a1a9d93142b1,A lambda for doubling x looks like:,x -> x * 2,(x) => x * 2,lambda(x): x*2,fn(x) -> x*2,A,Easy,Java,,{},1,2025-12-11 18:57:28.273957
+4f2a7f57-7884-49f2-b03d-ee74cf02946a,A functional interface must have:,No methods,Multiple abstract methods,Exactly one abstract method,Only default methods,C,Easy,Java,,{},1,2025-12-11 18:57:28.273957
+5f2fe13e-5109-41ea-ac96-7097bac919ce,ExecutorService method to submit tasks:,run(),execute() returns Future,submit() returns Future,start(),C,Easy,Java,,{},1,2025-12-11 18:57:28.273957
+a4bba740-19c0-4540-be33-11107a016cdf,Future.get() will:,Return immediately always,Block until result is available,Cancel the task,Start the task,B,Easy,Java,,{},1,2025-12-11 18:57:28.273957
+4782c189-c863-4bed-97de-dcee67ec0204,volatile ensures:,Atomicity of ++,Visibility of changes across threads,Locking of objects,Faster execution,B,Easy,Java,,{},1,2025-12-11 18:57:28.273957
+faad1d54-5d29-46f0-aa28-44035e957045,synchronized provides:,Visibility only,Mutual exclusion and visibility,No ordering,Deadlock by default,B,Easy,Java,,{},1,2025-12-11 18:57:28.273957
+16557771-23e8-4377-a46a-d4d7ec9bd8fc,Deadlock is:,Fast execution,Threads waiting forever on each other's locks,A type of exception,A logging level,B,Easy,Java,,{},1,2025-12-11 18:57:28.273957
+549103ff-1a5c-478c-a554-b65fce17c60d,"Deque (e.g., ArrayDeque) can be used for:",FIFO only,LIFO stack operations,Sorting,Priority,B,Easy,Java,,{},1,2025-12-11 18:57:28.273957
+17d233c6-93ea-4713-950a-ed1cdbaddd8c,Files.lines(path) returns:,List<String>,Stream<String>,Reader,byte[],B,Easy,Java,,{},1,2025-12-11 18:57:28.273957
+4df8b953-d3ed-4438-a87c-99262cce0bc9,Path.resolve(child) does:,Deletes a file,Combines base path with child,Reads contents,Creates a directory,B,Easy,Java,,{},1,2025-12-11 18:57:28.273957
+c6ce2ca6-9924-463d-85ea-426944d504b8,To make a class serializable implement:,Cloneable,Serializable,AutoCloseable,Readable,B,Easy,Java,,{},1,2025-12-11 18:57:28.273957
+d147501c-2cab-4181-b425-bd21ea0f4bf3,Spring DI annotation is:,@Deprecated,@Autowired,@Bean only,@Override,B,Easy,Java,,{},1,2025-12-11 18:57:28.273957
+78fa12ff-1aa5-4a51-8f01-0d24ef6d8c12,Spring Boot main application annotation:,@EnableBoot,@SpringBootApplication,@BootApplication,@SpringApp,B,Easy,Java,,{},1,2025-12-11 18:57:28.273957
+b41d4599-a953-48a0-ab8f-1361a34afaf2,JUnit 5 uses which annotation for a test method?,@RunWith,@Before,@Test,@Suite,C,Easy,Java,,{},1,2025-12-11 18:57:28.273957
+14129862-ddf3-49e9-bb3c-deaa5c876889,Mockito is primarily used for:,Integration testing,Mocking dependencies in unit tests,UI testing,Profiling,B,Easy,Java,,{},1,2025-12-11 18:57:28.273957
+5d35857d-ed0b-47c6-a015-36021be4e9c2,Regex classes are in:,java.util.regex,java.regex,java.lang.regex,javax.regex,A,Easy,Java,,{},1,2025-12-11 18:57:28.273957
+d2bd6bc1-8906-400c-bbb1-7187e214e644,Reflection classes are in:,java.reflect,java.lang.reflect,javax.reflect,sun.reflect,B,Easy,Java,,{},1,2025-12-11 18:57:28.273957
+3fd2675e-d38d-4731-bcdc-3e4eaf00cf43,ClassLoader is used to:,Serialize objects,Load classes at runtime,Manage threads,Handle sockets,B,Easy,Java,,{},1,2025-12-11 18:57:28.273957
+3e134dbc-e702-4b73-90bc-19436901ff58,ResourceBundle is used for:,I/O,Logging,Internationalization (i18n),Networking,C,Easy,Java,,{},1,2025-12-11 18:57:28.273957
+9a7a9520-fc7d-4299-903c-3276841914d7,TreeMap is:,Unordered,Sorted by keys,FIFO,Random,B,Easy,Java,,{},1,2025-12-11 18:57:28.273957
+fb2da650-ad3c-4b3a-a5ab-5fe1e2e128e8,"In the Java Memory Model, a happens-before relationship is established by:",Object.toString(),synchronized/volatile,try-catch,finalize(),B,Easy,Java,,{},1,2025-12-11 18:57:28.273957
+051275b3-e8e9-4609-8078-f6fb5332b2e2,Which lock allows a thread to re-acquire the same lock it already holds?,Semaphore,ReentrantLock,CountDownLatch,ReadWriteLock,B,Easy,Java,,{},1,2025-12-11 18:57:28.273957
+e803bc4c-492d-434d-b55e-4ca94ee30701,CountDownLatch is used to:,Schedule tasks,Let threads wait until a count reaches zero,Enforce mutual exclusion,Throttle network,B,Easy,Java,,{},1,2025-12-11 18:57:28.273957
+5c4d235a-0484-4184-8915-0bc4c4ba3b43,CyclicBarrier allows:,One-time signaling,Threads to wait at a barrier until all reach it,Atomic increments,Thread interruption,B,Easy,Java,,{},1,2025-12-11 18:57:28.273957
+83174566-2abb-4fb4-bf45-e3f62e8ed5ae,AtomicInteger provides:,Non-atomic increments,Atomic operations without locks,File I/O,String parsing,B,Easy,Java,,{},1,2025-12-11 18:57:28.273957
+827e7ded-d23a-4b60-971e-96c571685c97,LongAdder is preferred over AtomicLong when:,Low contention,High contention for counters,IO-bound tasks,GPU processing,B,Easy,Java,,{},1,2025-12-11 18:57:28.273957
+65aa4b9c-fe04-45bb-b847-be9b9742653e,CompletableFuture enables:,Blocking only,Asynchronous composition of tasks,Only synchronous execution,File operations,B,Easy,Java,,{},1,2025-12-11 18:57:28.273957
+e0100160-5f48-495f-b8b5-d76a86b290c4,ForkJoinPool uses:,Round-robin scheduling,Work-stealing,FIFO only,Single thread,B,Easy,Java,,{},1,2025-12-11 18:57:28.273957
+1d9f2d73-3895-4266-b2ac-e71088b654ea,NIO Selector is used for:,Blocking I/O only,Multiplexing non-blocking channels,Serialization,Reflection,B,Easy,Java,,{},1,2025-12-11 18:57:28.273957
+f50846ab-f06a-411e-8da9-7c01b986f6d1,ByteBuffer.allocateDirect creates:,Heap memory,Off-heap (direct) buffer,File buffer,Network buffer,B,Easy,Java,,{},1,2025-12-11 18:57:28.273957
+02a567f9-a956-493b-bc45-48081797edb7,WeakReference allows:,Preventing GC,GC when no strong references remain,Lock-free queues,Atomicity,B,Easy,Java,,{},1,2025-12-11 18:57:28.273957
+5a004140-702c-40d5-803a-13e6e74924d1,SoftReference is suitable for:,Critical data,Caches that may be reclaimed under memory pressure,Permanent objects,Synchronization,B,Easy,Java,,{},1,2025-12-11 18:57:28.273957
+29372136-b8a3-4f71-ae14-3d451297aeba,Default class loading model in Java is:,Random,Parent-first (delegation),Child-first always,No delegation,B,Easy,Java,,{},1,2025-12-11 18:57:28.273957
+dc87dc0b-20a6-40f3-882f-2b4ee38e9a9d,G1 is a:,Just-In-Time compiler,Garbage collector using regions,Network protocol,Logging framework,B,Easy,Java,,{},1,2025-12-11 18:57:28.273957
+258805c3-2a1d-4c76-903d-1a6f1e359e6c,Escape analysis can enable:,Heap allocation always,Stack allocation for non-escaping objects,No optimization,Only GC,B,Easy,Java,,{},1,2025-12-11 18:57:28.273957
+34168993-5877-4177-ad46-000db1d71208,Visibility of final fields is guaranteed after:,Any method call,Constructor completes (proper publication),Class loading,main() start,B,Easy,Java,,{},1,2025-12-11 18:57:28.273957
+58ca41bb-61a4-4622-b86e-fd5a18332515,ThreadLocal provides:,Global variables,Per-thread variables,Shared locks,Serialization,B,Easy,Java,,{},1,2025-12-11 18:57:28.273957
+539fb237-b958-4186-bf46-0232792946f6,Object.wait must be called:,Outside any lock,Within a synchronized block on the same object,Only on Thread,Only on Class,B,Easy,Java,,{},1,2025-12-11 18:57:28.273957
+c8eb5d53-4427-4e94-ab24-12c3c6f5ea85,notify vs notifyAll:,Both wake all threads,"notify wakes one, notifyAll wakes all",Both wake one,Neither works,B,Easy,Java,,{},1,2025-12-11 18:57:28.273957
+b761b7f0-6b72-4f52-9796-8442d474071a,volatile guarantees:,Atomic ++ operations,Visibility but not atomicity for ++,Locking and fairness,Nothing,B,Easy,Java,,{},1,2025-12-11 18:57:28.273957
+a3f2cdbb-f0ec-41e2-93bd-a5f7a823afd2,String.intern():,Parses JSON,Returns canonical representation from the string pool,Sorts strings,Allocates off-heap,B,Easy,Java,,{},1,2025-12-11 18:57:28.273957
+12ba5778-7928-404e-8042-101082086ab8,Mutable objects as map keys:,Are safe if equals changes,Can break map invariants if mutated after insertion,Always fine,Never stored,B,Easy,Java,,{},1,2025-12-11 18:57:28.273957
+a98e0473-42a9-41af-97f8-95f05d65870c,serialVersionUID is used to:,Track versions in serialization,Control GC,Tune threads,Manage sockets,A,Easy,Java,,{},1,2025-12-11 18:57:28.273957
+34dae30f-819e-4292-8a7f-1f5fa9deabc3,Reflection can access private members by:,Nothing works,setAccessible(true),Only subclassing,Changing JVM flags,B,Easy,Java,,{},1,2025-12-11 18:57:28.273957
+138be395-34a9-4249-aa40-1c95033d2e2e,Parallel streams order can be preserved by:,forEach only,forEachOrdered,collect first,peek,B,Easy,Java,,{},1,2025-12-11 18:57:28.273957
+b046882e-d572-4271-9922-01f690580aac,Phaser is used for:,I/O,Flexible barrier synchronization for phases,Regex,GC,B,Easy,Java,,{},1,2025-12-11 18:57:28.273957
+6c93aed7-ac3c-4543-b03d-8551872c452a,StampedLock offers:,Only exclusive locks,Optimistic reads and read/write locks,Only read locks,Only write locks,B,Easy,Java,,{},1,2025-12-11 18:57:28.273957
+334d88e0-55cd-403d-8978-4d57ef66dd07,VarHandle provides:,Legacy serialization,"Low-level, strongly typed field/array access",Network sockets,UI,B,Easy,Java,,{},1,2025-12-11 18:57:28.273957
+9fc39bf6-a0a7-435b-8e87-121826717d67,Records (Java 16+) are:,Mutable data carriers,Immutable data carriers with concise syntax,Enums,Interfaces,B,Easy,Java,,{},1,2025-12-11 18:57:28.273957
+6503fbc7-ad00-4b6e-bd71-8215bcf5a858,Sealed classes allow:,Any subclass,Restricting which classes can extend or implement,Only final classes,Only abstract classes,B,Easy,Java,,{},1,2025-12-11 18:57:28.273957
+f7052735-e871-4c2e-a5b0-ff1c1a312f27,SELECT * FROM table_name; does:,Selects all columns,Deletes rows,Updates rows,Creates a table,A,Easy,SQL,,{},1,2025-12-11 18:57:28.273957
+2349f1de-37fc-4dc4-a09e-73a318859e28,WHERE clause is used to:,Sort rows,Filter rows,Group rows,Join tables,B,Easy,SQL,,{},1,2025-12-11 18:57:28.273957
+dcd8559d-a5f5-4782-ad26-017d5fb24d16,ORDER BY is used to:,Filter rows,Sort rows,Join tables,Update rows,B,Easy,SQL,,{},1,2025-12-11 18:57:28.273957
+5bd40b72-0983-4b13-9963-acfd756ead1d,LIMIT is used to:,Group rows,Restrict number of returned rows,Create views,Rename columns,B,Easy,SQL,,{},1,2025-12-11 18:57:28.273957
+79c45191-08a9-4f4d-8e9c-2b33f34b0a92,COUNT(*) returns:,Sum of a column,Number of rows,Average value,Maximum value,B,Easy,SQL,,{},1,2025-12-11 18:57:28.273957
+5dd0eace-ec3f-4cdc-90d2-1c0420ad1a51,DISTINCT does:,Removes duplicate rows,Adds constraints,Creates indexes,Drops tables,A,Easy,SQL,,{},1,2025-12-11 18:57:28.273957
+af454353-f18e-40b4-8f8a-3814cd40362d,LIKE 'A%' matches:,Strings starting with 'A',Strings ending with 'A',Strings containing 'A',Only 'A',A,Easy,SQL,,{},1,2025-12-11 18:57:28.273957
+c09cb148-2b5b-481b-8787-3891f73dda35,BETWEEN 1 AND 5 includes:,Only 1,Only 5,Both 1 and 5,Neither,C,Easy,SQL,,{},1,2025-12-11 18:57:28.273957
+414344fb-3cae-4137-b106-c38f5df65666,"IN (1,2,3) checks:",Range,Membership in set,Nullability,Ordering,B,Easy,SQL,,{},1,2025-12-11 18:57:28.273957
+2c01cc17-6f93-4447-9729-c9b4694338d6,IS NULL tests:,Equality,Null values,Type,Length,B,Easy,SQL,,{},1,2025-12-11 18:57:28.273957
+29d8c229-d0f8-4bbb-aba0-c60848253e65,GROUP BY is used for:,Aggregating rows by columns,Sorting,Updating,Deleting,A,Easy,SQL,,{},1,2025-12-11 18:57:28.273957
+23f2c012-510c-4082-b75d-153b9d50c19e,INNER JOIN returns:,All rows from left,All rows from right,Only matching rows,Cartesian product,C,Easy,SQL,,{},1,2025-12-11 18:57:28.273957
+8550b5e0-8cf8-4978-82a1-19c9594e1e2b,PRIMARY KEY constraint ensures:,Duplicates allowed,Uniqueness and not null,Only not null,Only uniqueness,B,Easy,SQL,,{},1,2025-12-11 18:57:28.273957
+8a0aa51d-91e4-4dec-982d-ae720b275cfa,FOREIGN KEY enforces:,Referential integrity,Sorting,Temporary tables,Views,A,Easy,SQL,,{},1,2025-12-11 18:57:28.273957
+2b42e98e-a436-4d54-bc11-7abcd3253e1c,CREATE TABLE does:,Create a table,Create a view,Insert rows,Drop a table,A,Easy,SQL,,{},1,2025-12-11 18:57:28.273957
+64009e5c-eceb-4e1c-a4e2-d7bc63471a82,ALTER TABLE ADD COLUMN does:,Add a column,Drop a table,Delete rows,Rename database,A,Easy,SQL,,{},1,2025-12-11 18:57:28.273957
+d10560de-8b2e-4697-8766-c2a320d22332,INSERT INTO does:,Insert rows,Update rows,Delete rows,Create indexes,A,Easy,SQL,,{},1,2025-12-11 18:57:28.273957
+73ba5493-3b96-4904-9d32-953ea09885cd,UPDATE ... SET ... WHERE ... does:,Modify existing rows,Create new table,Drop database,Create view,A,Easy,SQL,,{},1,2025-12-11 18:57:28.273957
+c57b94c8-c7b6-4600-a682-11a274c44d5d,DELETE FROM ... WHERE ... does:,Remove rows,Add rows,Update rows,Create table,A,Easy,SQL,,{},1,2025-12-11 18:57:28.273957
+5751f751-bec3-471d-9162-1e5435e679d1,DROP TABLE does:,Deletes rows only,Removes table definition and data,Creates table,Renames table,B,Easy,SQL,,{},1,2025-12-11 18:57:28.273957
+ccd27b0a-df16-447d-9a1e-9d69f7ca956b,VARCHAR is:,Fixed-length string,Variable-length string,Integer type,Date type,B,Easy,SQL,,{},1,2025-12-11 18:57:28.273957
+5dd958f8-dd58-4a0f-93e5-897c0b9da32d,Rename a column (PostgreSQL):,RENAME COLUMN old TO new,ALTER RENAME TO,CHANGE COLUMN,MODIFY COLUMN,A,Easy,SQL,,{},1,2025-12-11 18:57:28.273957
+6caab172-c0dd-4e16-921b-de5be0ca56c8,MAX(col) returns:,Minimum,Maximum,Average,Sum,B,Easy,SQL,,{},1,2025-12-11 18:57:28.273957
+d9fd78af-c870-4292-97d4-a6cfd3efb4fc,HAVING filters:,Before grouping,After aggregation of groups,Columns only,Rows only,B,Easy,SQL,,{},1,2025-12-11 18:57:28.273957
+de8c9a78-fafb-4953-a91d-2d4cefdaa4f8,RIGHT JOIN returns:,All left rows,All right rows and matching left,Only matches,None,B,Easy,SQL,,{},1,2025-12-11 18:57:28.273957
+959c1e11-b2d9-4d9d-99e7-d1b7b7909449,UNION vs UNION ALL:,UNION removes duplicates; UNION ALL keeps them,Both remove duplicates,Both keep duplicates,UNION ALL removes duplicates,A,Easy,SQL,,{},1,2025-12-11 18:57:28.273957
+741b3246-0ccd-43e0-83e0-24108ec675d6,Index helps:,Improve read/query performance,Only writes,Only deletes,Only views,A,Easy,SQL,,{},1,2025-12-11 18:57:28.273957
+562b1ede-5f7b-46a5-bec3-2bcfa74fa3cb,A VIEW stores:,A copy of data,A saved query definition,Indexes,Procedures,B,Easy,SQL,,{},1,2025-12-11 18:57:28.273957
+b0c8b015-1fa8-4a4f-90e9-8c244bce585c,BEGIN/START TRANSACTION starts:,A query,A transaction,A backup,A trigger,B,Easy,SQL,,{},1,2025-12-11 18:57:28.273957
+9da8680e-858d-4539-906c-d157320d0b30,ACID stands for:,"Atomicity, Consistency, Isolation, Durability","Accuracy, Completeness, Integrity, Durability","Arrays, Cursors, Indexes, Data","Async, Cache, I/O, Disk",A,Easy,SQL,,{},1,2025-12-11 18:57:28.273957
+1a8ca661-94c2-44be-839f-936e711b96dd,LEFT JOIN returns:,All left rows and matching right rows,Only matching rows,All right rows,Cartesian product,A,Easy,SQL,,{},1,2025-12-11 18:57:28.273957
+778178c0-6c45-442f-a522-3121e5577aa1,FULL OUTER JOIN returns:,Only matching rows,All rows from both tables with matches where available,Only left rows,Only right rows,B,Easy,SQL,,{},1,2025-12-11 18:57:28.273957
+195b5cb3-bc04-48b9-875a-9e5ec9468772,A scalar subquery returns:,Multiple columns,Multiple rows,Exactly one value,A table,C,Easy,SQL,,{},1,2025-12-11 18:57:28.273957
+3d57d43a-22da-4555-ab4a-ab4ab25da871,EXISTS is used to:,Test existence of rows in a subquery,Compute averages,Create tables,Drop views,A,Easy,SQL,,{},1,2025-12-11 18:57:28.273957
+7ae08ff1-ebb3-4e4a-9cf3-3c6da8b788cc,ANY vs ALL:,ANY is true if any comparison is true; ALL requires all comparisons to be true,Both require all,Both require any,Neither exists,A,Easy,SQL,,{},1,2025-12-11 18:57:28.273957
+9b2af3ff-9016-4dd7-b8bd-2110b2977d5c,Window function PARTITION BY does:,Joins tables,Divides result set into groups for window functions,Filters groups,Sorts groups,B,Easy,SQL,,{},1,2025-12-11 18:57:28.273957
+b113aeb3-d7bf-4431-bf1f-a302a3b70d3f,RANK vs DENSE_RANK:,Both identical,RANK has gaps; DENSE_RANK has no gaps,DENSE_RANK has gaps; RANK no gaps,Neither exists,B,Easy,SQL,,{},1,2025-12-11 18:57:28.273957
+9c2feba3-67b2-4009-b2cc-e80d9cd31a15,ROW_NUMBER() assigns:,Aggregate,Group id,Unique sequential number per row within partition,Random id,C,Easy,SQL,,{},1,2025-12-11 18:57:28.273957
+b9036bf6-65c4-4d2a-b2c4-47183a207893,A CTE starts with:,WITH,CTE,BEGIN,AS,A,Easy,SQL,,{},1,2025-12-11 18:57:28.273957
+49f68d65-4fc4-4efc-b99b-edcce3404c07,Recursive CTE requires:,UNION DISTINCT,UNION ALL and self-reference,JOIN only,HAVING,B,Easy,SQL,,{},1,2025-12-11 18:57:28.273957
+38fbdb42-d7c6-4d11-a6ce-b99c1f879006,"COALESCE(a,b) returns:",Always a,First non-NULL among arguments,Sum,Average,B,Easy,SQL,,{},1,2025-12-11 18:57:28.273957
+fc0e02e0-91cf-4d20-a6ac-94a1d75b1bca,"NULLIF(a,b) returns:",a if equal,NULL if a=b else a,b only,0,B,Easy,SQL,,{},1,2025-12-11 18:57:28.273957
+ab8a489c-18b5-4dff-9b54-65cc0640038c,CAST(x AS TYPE) does:,Convert x to given type,Create index,Drop table,Add constraint,A,Easy,SQL,,{},1,2025-12-11 18:57:28.273957
+e4bfba78-1609-44a9-b8e0-53bbf451d338,EXTRACT(MONTH FROM date) returns:,Year,Month number,Day,Week,B,Easy,SQL,,{},1,2025-12-11 18:57:28.273957
+f67f17b6-c929-49f9-99ed-e79656c0544e,ON DELETE CASCADE ensures:,No deletes,Child rows auto-deleted when parent deleted,Indexes removed,Views dropped,B,Easy,SQL,,{},1,2025-12-11 18:57:28.273957
+039ca6fc-1a69-4634-b0c7-b7f1c89e4dc6,Common index type is:,Hash only,B-tree,Bitmap only,Heap,B,Easy,SQL,,{},1,2025-12-11 18:57:28.273957
+868d8c6f-1dfc-4da1-9b58-fd3c6132ebbd,UNIQUE constraint ensures:,Duplicates allowed,All values distinct,Nulls disallowed,Only one row,B,Easy,SQL,,{},1,2025-12-11 18:57:28.273957
+05dd29e8-ff6c-4c05-a4da-29ad5411bd75,SAVEPOINT allows:,Partial rollback to a named point,Commit only,Create table,Drop index,A,Easy,SQL,,{},1,2025-12-11 18:57:28.273957
+8b2f9044-5707-431f-9d32-8f447858e8b6,Isolation level READ COMMITTED:,Allows dirty reads,Prevents dirty reads; may allow non-repeatable reads,Prevents all anomalies,Same as SERIALIZABLE,B,Easy,SQL,,{},1,2025-12-11 18:57:28.273957
+427379d2-45d8-4f57-aea2-f77748b196e0,Deadlock is:,Slow query,Mutual waiting on locks,Syntax error,Constraint violation,B,Easy,SQL,,{},1,2025-12-11 18:57:28.273957
+b4287022-53f1-4463-a190-b345d387403c,EXPLAIN shows:,Actual runtime always,Query execution plan,Only errors,Only schema,B,Easy,SQL,,{},1,2025-12-11 18:57:28.273957
+5d754c9f-c279-4c13-a0d1-d70689e1ad5b,Materialized view stores:,Only definition,Computed result physically,Indexes only,Procedures,B,Easy,SQL,,{},1,2025-12-11 18:57:28.273957
+4639374f-8e2e-4346-b493-4b04e7111b56,CASE WHEN ... THEN ... ELSE ... END is:,A control-of-flow construct,An aggregate,A window function,A join,A,Easy,SQL,,{},1,2025-12-11 18:57:28.273957
+3f63f2fe-7893-441c-b95a-0d659c7b8c5b,Standard function similar to Oracle NVL is:,NULLIF,COALESCE,ISNULL only,LENGTH,B,Easy,SQL,,{},1,2025-12-11 18:57:28.273957
+2d945630-7aad-403a-b5b1-f305e6088196,NATURAL JOIN:,Joins on all columns,Joins on columns with the same names,No join condition,Cross join,B,Easy,SQL,,{},1,2025-12-11 18:57:28.273957
+f9ef8e4f-f3aa-4d22-801b-0a8665c4c784,LATERAL allows:,"Subqueries to reference previous FROM items (e.g., Postgres)",Only cross joins,Only views,Only functions,A,Easy,SQL,,{},1,2025-12-11 18:57:28.273957
+06d3c629-b105-42f0-9157-44acfe6072af,Pivoting rows to columns can be done via:,GROUP BY only,CASE expressions / vendor-specific PIVOT,ORDER BY,UNION,B,Easy,SQL,,{},1,2025-12-11 18:57:28.273957
+69cc0049-f915-48c0-a7a4-eefa0cb1b486,Third normal form (3NF) removes:,All redundancy,Transitive dependencies,All joins,Indexes,B,Easy,SQL,,{},1,2025-12-11 18:57:28.273957
+a985db14-9b9c-4cc9-9bf6-da98b2a7dae8,A covering index:,Contains all columns needed by a query,Covers only PK,Is same as clustered index,Is a view,A,Easy,SQL,,{},1,2025-12-11 18:57:28.273957
+82fd4547-60d1-4657-8f27-cf68d5d88368,COUNT(DISTINCT col) returns:,Total rows,Number of distinct non-NULL values in col,Maximum value,Average value,B,Easy,SQL,,{},1,2025-12-11 18:57:28.273957
+82fe351b-b1b4-43ef-a31d-263ebf9c540b,Window frame 'ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW' means:,Whole partition,From first row to current row,Only current row,Last 10 rows,B,Easy,SQL,,{},1,2025-12-11 18:57:28.273957
+910630eb-3429-4841-8f42-736c90fe4761,PARTITION BY with ORDER BY in window functions defines:,Join keys,Grouping and ordering per partition,CTE name,Aggregate column,B,Easy,SQL,,{},1,2025-12-11 18:57:28.273957
+e77435c0-08b7-49e5-8ef3-f62aaa4d0bbf,"To pick top-1 per group, best approach:",MAX only,ORDER BY with LIMIT per group,ROW_NUMBER() OVER(PARTITION BY ... ORDER BY ...) and filter row_number=1,DISTINCT,C,Easy,SQL,,{},1,2025-12-11 18:57:28.273957
+9ea8ef56-a95f-48f6-94fe-3127c3af1bfa,Find rows in A not in B efficiently:,INNER JOIN,RIGHT JOIN,FULL JOIN,LEFT JOIN ... WHERE B.id IS NULL (or NOT EXISTS),D,Easy,SQL,,{},1,2025-12-11 18:57:28.273957
+8f58bd3e-af33-4820-be7b-cb85fedab721,SERIALIZABLE isolation:,Allows phantom reads,Prevents phantom reads,Allows dirty reads,Same as READ COMMITTED,B,Easy,SQL,,{},1,2025-12-11 18:57:28.273957
+b1c66a80-5c6b-4ecd-af71-7efa2527f453,REPEATABLE READ:,Prevents non-repeatable reads,Allows dirty reads,Prevents all anomalies,Same as READ UNCOMMITTED,A,Easy,SQL,,{},1,2025-12-11 18:57:28.273957
+e6f71d82-57d9-4e06-8faf-5bb9e5ecfcb6,Hash join is typically preferred when:,Small sorted tables,Very large unsorted sets with equality condition,Only range conditions,Only one row,B,Easy,SQL,,{},1,2025-12-11 18:57:28.273957
+82e6ad69-0f1e-4f85-b0cf-756d9e852d67,High index selectivity means:,Few distinct values,Many distinct values (filters well),No effect,Only for PK,B,Easy,SQL,,{},1,2025-12-11 18:57:28.273957
+ae781a02-dadd-4cfa-b3fd-126dc930f05b,A covering index:,Includes all columns referenced by the query,Requires a view,Is a clustered index,Includes only PK,A,Easy,SQL,,{},1,2025-12-11 18:57:28.273957
+80dfacf6-9b38-4e74-8654-6a0a4cf8d983,Composite index leading column is:,Irrelevant,Critical for predicate to use the index,Only for ORDER BY,Only for GROUP BY,B,Easy,SQL,,{},1,2025-12-11 18:57:28.273957
+617f59e4-a47a-4255-83c3-0927378a1a72,Write-Ahead Logging (WAL) ensures:,No logging,Durability by logging before writing pages,Faster queries always,Dropping tables,B,Easy,SQL,,{},1,2025-12-11 18:57:28.273957
+5692b1b5-68b0-4f92-9066-2253ebf10c16,Trigger timing options include:,ONLY,BEFORE/AFTER,WHILE,CASE,B,Easy,SQL,,{},1,2025-12-11 18:57:28.273957
+311ddb2a-a0bc-4069-b3e1-14b413f438de,Stored function vs procedure:,Functions return values and can be used in expressions; procedures may not,Both identical,Procedures return values only,Functions cannot be called,A,Easy,SQL,,{},1,2025-12-11 18:57:28.273957
+42a6c938-6f6f-42ba-bf9a-f9f941435943,"Deferrable foreign keys (e.g., Postgres):",Checked immediately only,Can be deferred until COMMIT,Never checked,Only for PK,B,Easy,SQL,,{},1,2025-12-11 18:57:28.273957
+6ae7500d-3bb1-4c85-a646-4ff1c1a90b63,Partitioned tables can improve:,Security only,Query performance via partition pruning on large tables,Always writes,Views,B,Easy,SQL,,{},1,2025-12-11 18:57:28.273957
+18b05f98-bd59-42f3-8c65-a7c940457233,EXPLAIN ANALYZE shows:,Only plan,Actual execution stats and timings,Only errors,Schema,B,Easy,SQL,,{},1,2025-12-11 18:57:28.273957
+3b7544a2-78f2-4889-a576-23b3684081a0,Bitmap indexes are effective for:,High-cardinality columns,Low-cardinality columns,Only text,Only numbers,B,Easy,SQL,,{},1,2025-12-11 18:57:28.273957
+cd9be814-1d9b-4b85-8cf9-c59767aea594,Normalization vs denormalization trade-off:,No trade-off,Normalization reduces redundancy; denormalization can improve read performance,Opposite,Only affects writes,B,Easy,SQL,,{},1,2025-12-11 18:57:28.273957
+4a4320f2-41ad-41a9-a4a3-483ae9c67d64,1:N cardinality means:,Many-to-many,One-to-many,One-to-one,Many-to-one,B,Easy,SQL,,{},1,2025-12-11 18:57:28.273957
+32f025be-13d8-4f3a-aa1b-c4486a713fe9,A sargable predicate:,Prevents index usage,Allows index usage (search ARGument able),Is a view,Is a trigger,B,Easy,SQL,,{},1,2025-12-11 18:57:28.273957
+476b6cab-779c-4c57-a2b4-baf2fba19f92,READ UNCOMMITTED allows:,Dirty reads,No reads,All anomalies prevented,Same as SERIALIZABLE,A,Easy,SQL,,{},1,2025-12-11 18:57:28.273957
+a720387f-0c9f-4529-a38c-7c3d887d667d,MVCC allows:,Readers to block writers,Concurrent transactions without readers blocking writers,No concurrency,Only one writer,B,Easy,SQL,,{},1,2025-12-11 18:57:28.273957
+4dded996-b429-4ac4-9e6b-a744a3262e2a,Temporary tables typically live:,Forever,For the session/transaction scope,Across databases,As views,B,Easy,SQL,,{},1,2025-12-11 18:57:28.273957
+ee2c5e8c-f8e5-4294-af1e-5e43d11456c0,UPSERT can be implemented via:,DELETE,MERGE or INSERT ... ON CONFLICT (vendor-specific),TRIGGER only,VIEW,B,Easy,SQL,,{},1,2025-12-11 18:57:28.273957
+44d6b570-1f19-46da-a195-ea1ad8e81838,Recursive CTE components:,Only base query,Base and recursive member joined with UNION ALL,Only recursive member,Only join,B,Easy,SQL,,{},1,2025-12-11 18:57:28.273957
+f5eb8726-b38d-41bd-a322-c4121c956cbb,"NTH_VALUE(x, n) in window functions returns:",Nth row overall,The nth value within the window frame,Average,Sum,B,Easy,SQL,,{},1,2025-12-11 18:57:28.273957
+607d59b3-c06b-4331-a4b3-858f34dbd647,LEAD/LAG functions:,Sort data,Access following/previous row's values,Aggregate data,Join tables,B,Easy,SQL,,{},1,2025-12-11 18:57:28.273957
+7cb4abfb-5bdf-4791-b3e6-edfd79ba09ae,GROUPING SETS allow:,Only one grouping,Multiple groupings in one query,No grouping,Only window functions,B,Easy,SQL,,{},1,2025-12-11 18:57:28.273957
+5d467278-674b-4840-ad8d-d9a921d4684c,CROSS JOIN returns:,Only matches,Cartesian product of rows,Only left rows,Only right rows,B,Easy,SQL,,{},1,2025-12-11 18:57:28.273957
+3537f696-d90b-43ec-a55c-d1fa0a3c3ae4,"To prevent SQL injection, primarily use:",String concatenation,Parameterized queries (prepared statements),Dynamic SQL only,Triggers,B,Easy,SQL,,{},1,2025-12-11 18:57:28.273957

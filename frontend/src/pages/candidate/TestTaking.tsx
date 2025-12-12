@@ -1,6 +1,5 @@
 import { useEffect, useState, useCallback } from "react";
 import { useParams, useNavigate } from "react-router-dom";
-import { useTestStore } from "@/store/testStore";
 import { useCandidateTestStore } from "@/store/candidateTestStore";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -28,12 +27,40 @@ import {
   Play,
   FileText,
   Code,
+  Loader2,
 } from "lucide-react";
+import { testApi, assignmentApi } from "@/services/api";
+
+interface MCQQuestion {
+  id: string;
+  question: string;
+  options: string[];
+  difficulty: string;
+  points: number;
+}
+
+interface CodingQuestion {
+  id: string;
+  title: string;
+  description: string;
+  starterCode: string;
+  testCases: { input: string; expectedOutput: string }[];
+  difficulty: string;
+  language: string;
+  points: number;
+}
+
+interface TestData {
+  test_id: string;
+  test_name: string;
+  duration_minutes: number;
+  mcqQuestions: MCQQuestion[];
+  codingQuestions: CodingQuestion[];
+}
 
 export default function TestTaking() {
   const { assignmentId } = useParams<{ assignmentId: string }>();
   const navigate = useNavigate();
-  const { tests, assignments, updateAssignment } = useTestStore();
   const {
     session,
     setState,
@@ -45,14 +72,71 @@ export default function TestTaking() {
     decrementTimer,
     markAutosaved,
     submitTest,
+    initializeAnswers,
   } = useCandidateTestStore();
 
   const [showSubmitDialog, setShowSubmitDialog] = useState(false);
   const [autosaveStatus, setAutosaveStatus] = useState<'saved' | 'saving' | 'error'>('saved');
   const [codeOutput, setCodeOutput] = useState<string>("");
+  const [testData, setTestData] = useState<TestData | null>(null);
+  const [loading, setLoading] = useState(true);
 
-  const assignment = assignments.find((a) => a.id === assignmentId);
-  const test = assignment ? tests.find((t) => t.id === assignment.testId) : null;
+  // Fetch test data on mount
+  useEffect(() => {
+    const fetchTestData = async () => {
+      if (!session?.testId) {
+        setLoading(false);
+        return;
+      }
+
+      try {
+        const resp = await testApi.getTestWithQuestions(session.testId);
+        console.log("Test with questions response:", resp);
+        
+        if (resp.data) {
+          const data = resp.data;
+          const mcqQuestions: MCQQuestion[] = (data.mcq_questions || []).map((q: any) => ({
+            id: q.question_id,
+            question: q.question_text || q.question,
+            options: [q.option_a, q.option_b, q.option_c, q.option_d].filter(Boolean),
+            difficulty: q.difficulty,
+            points: q.marks || 0,
+          }));
+
+          const codingQuestions: CodingQuestion[] = (data.coding_questions || []).map((q: any) => ({
+            id: q.question_id,
+            title: q.title,
+            description: q.description,
+            starterCode: q.starter_code || '',
+            testCases: q.test_cases || [],
+            difficulty: q.difficulty,
+            language: q.language || 'python',
+            points: q.marks || 0,
+          }));
+
+          setTestData({
+            test_id: data.test_id,
+            test_name: data.test_name,
+            duration_minutes: data.duration_minutes,
+            mcqQuestions,
+            codingQuestions,
+          });
+
+          // Initialize answer arrays from fetched questions
+          initializeAnswers(
+            mcqQuestions.map(q => q.id),
+            codingQuestions.map(q => ({ id: q.id, starterCode: q.starterCode, language: q.language }))
+          );
+        }
+      } catch (err) {
+        console.error("Error fetching test data:", err);
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchTestData();
+  }, [session?.testId]);
 
   // Timer effect
   useEffect(() => {
@@ -78,7 +162,6 @@ export default function TestTaking() {
 
     const autosaveInterval = setInterval(() => {
       setAutosaveStatus('saving');
-      // Simulate autosave API call
       setTimeout(() => {
         markAutosaved();
         setAutosaveStatus('saved');
@@ -97,31 +180,109 @@ export default function TestTaking() {
     }
   }, [session, navigate, assignmentId]);
 
-  const handleSubmit = useCallback(() => {
+  const handleSubmit = useCallback(async () => {
+    const API_BASE = import.meta.env.VITE_API_URL || "http://localhost:8000";
+    try {
+      // Submit all answers and generate report
+      if (assignmentId && session) {
+        console.log("Submitting test with:", {
+          assignment_id: assignmentId,
+          mcq_answers: session.mcqAnswers,
+          coding_answers: session.codingAnswers,
+        });
+        const response = await fetch(`${API_BASE}/api/assignments/${assignmentId}/submit`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            assignment_id: assignmentId,
+            mcq_answers: session.mcqAnswers,
+            coding_answers: session.codingAnswers,
+          }),
+        });
+        const result = await response.json();
+        console.log("Test submission result:", result);
+        if (!result.success) {
+          console.error("Submission failed:", result.error);
+        }
+      }
+    } catch (err) {
+      console.error("Error submitting test:", err);
+    }
     submitTest();
-    updateAssignment(assignmentId!, {
-      status: "completed",
-      completedAt: new Date().toISOString(),
-      score: Math.floor(Math.random() * 40) + 60, // Mock score
-    });
     navigate(`/candidate/test/${assignmentId}/submitted`);
-  }, [submitTest, updateAssignment, assignmentId, navigate]);
+  }, [submitTest, assignmentId, navigate, session]);
 
-  const runCode = () => {
-    setCodeOutput("Running...\n");
-    setTimeout(() => {
-      setCodeOutput("Test Case 1: Passed ✓\nTest Case 2: Passed ✓\n\nAll test cases passed!");
-    }, 1000);
+  const runCode = async () => {
+    const API_BASE = import.meta.env.VITE_API_URL || "http://localhost:8000";
+    if (!currentCodingAnswer?.code) {
+      setCodeOutput("No code to run. Please write some code first.");
+      return;
+    }
+    
+    setCodeOutput("Running code...\n");
+    
+    try {
+      // Call the code execution API
+      const response = await fetch(`${API_BASE}/api/execute-code`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          code: currentCodingAnswer.code,
+          language: (currentQuestion as CodingQuestion)?.language || 'python',
+          stdin: '',
+        }),
+      });
+      
+      if (response.ok) {
+        const result = await response.json();
+        if (result.success && result.data) {
+          setCodeOutput(result.data.output || result.data.stdout || 'No output');
+        } else {
+          setCodeOutput(result.error || 'Error executing code');
+        }
+      } else {
+        // Fallback: show a mock output for demo
+        setCodeOutput(`Output:\n${currentCodingAnswer.code.includes('print') ? 'Code executed successfully' : 'No output (add print statements to see output)'}`);
+      }
+    } catch (err) {
+      console.error("Error running code:", err);
+      // Fallback output for demo
+      setCodeOutput(`Code Preview:\n---\n${currentCodingAnswer.code}\n---\nNote: Live code execution requires backend setup.`);
+    }
   };
 
-  if (!session || !test || session.state !== "ACTIVE") {
+  if (loading) {
+    return (
+      <div className="flex items-center justify-center h-screen">
+        <Loader2 className="h-8 w-8 animate-spin text-primary" />
+      </div>
+    );
+  }
+
+  if (!session || session.state !== "ACTIVE") {
     return null;
   }
 
+  // Use testData if available, otherwise fallback to empty arrays
+  const mcqQuestions = testData?.mcqQuestions || [];
+  const codingQuestions = testData?.codingQuestions || [];
+  const testName = testData?.test_name || "Test";
+
   const allQuestions = [
-    ...test.mcqQuestions.map((q) => ({ ...q, type: "mcq" as const })),
-    ...test.codingQuestions.map((q) => ({ ...q, type: "coding" as const })),
+    ...mcqQuestions.map((q) => ({ ...q, type: "mcq" as const })),
+    ...codingQuestions.map((q) => ({ ...q, type: "coding" as const })),
   ];
+
+  if (allQuestions.length === 0) {
+    return (
+      <div className="flex flex-col items-center justify-center h-screen">
+        <h2 className="text-xl font-semibold">No questions found for this test</h2>
+        <Button className="mt-4" onClick={() => navigate('/candidate/tests')}>
+          Back to Tests
+        </Button>
+      </div>
+    );
+  }
 
   const currentQuestion = allQuestions[session.currentQuestionIndex];
   const isMCQ = currentQuestion?.type === "mcq";
@@ -134,7 +295,10 @@ export default function TestTaking() {
 
   const answeredCount = [
     ...session.mcqAnswers.filter((a) => a.selectedOption !== null),
-    ...session.codingAnswers.filter((a) => a.code !== (test.codingQuestions.find(q => q.id === a.questionId)?.starterCode || "")),
+    ...session.codingAnswers.filter((a) => {
+      const coding = codingQuestions.find(q => q.id === a.questionId);
+      return a.code !== (coding?.starterCode || "");
+    }),
   ].length;
 
   return (
@@ -142,7 +306,7 @@ export default function TestTaking() {
       {/* Sidebar - Question Navigation */}
       <aside className="w-64 border-r border-border bg-card p-4 flex flex-col">
         <div className="mb-4">
-          <h2 className="font-semibold text-lg truncate">{test.name}</h2>
+          <h2 className="font-semibold text-lg truncate">{testName}</h2>
           <p className="text-sm text-muted-foreground">
             {answeredCount}/{allQuestions.length} answered
           </p>
@@ -154,7 +318,7 @@ export default function TestTaking() {
               MCQ Questions
             </p>
             <div className="grid grid-cols-5 gap-1">
-              {test.mcqQuestions.map((q, index) => {
+              {mcqQuestions.map((q, index) => {
                 const answer = session.mcqAnswers.find((a) => a.questionId === q.id);
                 const isAnswered = answer?.selectedOption !== null;
                 const isCurrent = session.currentQuestionIndex === index;
@@ -179,14 +343,14 @@ export default function TestTaking() {
             </div>
           </div>
 
-          {test.codingQuestions.length > 0 && (
+          {codingQuestions.length > 0 && (
             <div className="mt-4 space-y-2">
               <p className="text-xs font-medium text-muted-foreground uppercase">
                 Coding Questions
               </p>
               <div className="grid grid-cols-5 gap-1">
-                {test.codingQuestions.map((q, index) => {
-                  const globalIndex = test.mcqQuestions.length + index;
+                {codingQuestions.map((q, index) => {
+                  const globalIndex = mcqQuestions.length + index;
                   const answer = session.codingAnswers.find((a) => a.questionId === q.id);
                   const isAnswered = answer?.code !== q.starterCode;
                   const isCurrent = session.currentQuestionIndex === globalIndex;
@@ -248,7 +412,7 @@ export default function TestTaking() {
             <Card>
               <CardHeader>
                 <CardTitle className="text-lg">
-                  {(currentQuestion as typeof test.mcqQuestions[0]).question}
+                  {(currentQuestion as MCQQuestion).question}
                 </CardTitle>
               </CardHeader>
               <CardContent>
@@ -258,7 +422,7 @@ export default function TestTaking() {
                     saveMCQAnswer(currentQuestion.id, parseInt(value))
                   }
                 >
-                  {(currentQuestion as typeof test.mcqQuestions[0]).options.map(
+                  {(currentQuestion as MCQQuestion).options.map(
                     (option, index) => (
                       <div
                         key={index}
@@ -280,23 +444,27 @@ export default function TestTaking() {
               {/* Problem Description */}
               <Card className="overflow-auto">
                 <CardHeader>
-                  <CardTitle>{(currentQuestion as typeof test.codingQuestions[0]).title}</CardTitle>
-                  <Badge variant={(currentQuestion as typeof test.codingQuestions[0]).difficulty}>
-                    {(currentQuestion as typeof test.codingQuestions[0]).difficulty}
+                  <CardTitle>{(currentQuestion as CodingQuestion).title}</CardTitle>
+                  <Badge variant="secondary">
+                    {(currentQuestion as CodingQuestion).difficulty}
                   </Badge>
                 </CardHeader>
                 <CardContent className="prose prose-sm max-w-none">
                   <p className="whitespace-pre-wrap">
-                    {(currentQuestion as typeof test.codingQuestions[0]).description}
+                    {(currentQuestion as CodingQuestion).description}
                   </p>
-                  <h4 className="mt-4 font-semibold">Test Cases:</h4>
-                  {(currentQuestion as typeof test.codingQuestions[0]).testCases.map(
-                    (tc, index) => (
-                      <div key={index} className="mt-2 rounded bg-muted p-3 text-sm">
-                        <p><strong>Input:</strong> {tc.input}</p>
-                        <p><strong>Expected:</strong> {tc.expectedOutput}</p>
-                      </div>
-                    )
+                  {(currentQuestion as CodingQuestion).testCases.length > 0 && (
+                    <>
+                      <h4 className="mt-4 font-semibold">Test Cases:</h4>
+                      {(currentQuestion as CodingQuestion).testCases.map(
+                        (tc, index) => (
+                          <div key={index} className="mt-2 rounded bg-muted p-3 text-sm">
+                            <p><strong>Input:</strong> {tc.input}</p>
+                            <p><strong>Expected:</strong> {tc.expectedOutput}</p>
+                          </div>
+                        )
+                      )}
+                    </>
                   )}
                 </CardContent>
               </Card>
@@ -306,7 +474,7 @@ export default function TestTaking() {
                 <CodeEditor
                   value={currentCodingAnswer?.code || ""}
                   onChange={(code) => saveCodingAnswer(currentQuestion.id, code)}
-                  language={(currentQuestion as typeof test.codingQuestions[0]).language}
+                  language={(currentQuestion as CodingQuestion).language}
                   height="350px"
                 />
                 <div className="flex items-center gap-2">

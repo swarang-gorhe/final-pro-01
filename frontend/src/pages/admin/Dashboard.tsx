@@ -1,4 +1,5 @@
 import { Link } from "react-router-dom";
+import { useEffect } from "react";
 import { useAuthStore } from "@/store/authStore";
 import { useTestStore } from "@/store/testStore";
 import { StatsCard } from "@/components/common/StatsCard";
@@ -8,7 +9,11 @@ import { FileText, Users, CheckCircle, Clock, Plus, ArrowRight } from "lucide-re
 
 export default function Dashboard() {
   const { user } = useAuthStore();
-  const { tests, assignments } = useTestStore();
+  const { tests, assignments, fetchTests } = useTestStore();
+
+  useEffect(() => {
+    fetchTests();
+  }, []);
 
   const stats = {
     totalTests: tests.length,
@@ -25,7 +30,7 @@ export default function Dashboard() {
       <div className="flex items-center justify-between">
         <div>
           <h1 className="text-3xl font-bold text-foreground">
-            Welcome back, {user?.name?.split(" ")[0]}!
+            Welcome back, {user?.full_name?.split(" ")[0] || user?.email?.split("@")[0]}!
           </h1>
           <p className="text-muted-foreground mt-1">
             Here's what's happening with your assessments today.
@@ -81,7 +86,7 @@ export default function Dashboard() {
 
         <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
           {recentTests.map((test) => (
-            <TestCard key={test.id} test={test} />
+            <TestCard key={test.test_id} test={test} />
           ))}
         </div>
 

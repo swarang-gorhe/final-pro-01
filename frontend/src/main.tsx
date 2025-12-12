@@ -1,5 +1,15 @@
 import { createRoot } from "react-dom/client";
-import { PortalizedApp } from "./AppPortals.tsx";
+import App from "./App.tsx";
 import "./index.css";
 
-createRoot(document.getElementById("root")!).render(<PortalizedApp />);
+console.log("main.tsx loaded");
+console.log("root element:", document.getElementById("root"));
+
+const rootElement = document.getElementById("root");
+if (rootElement) {
+  console.log("Creating React root");
+  createRoot(rootElement).render(<App />);
+  console.log("React app rendered");
+} else {
+  console.error("Root element not found!");
+}

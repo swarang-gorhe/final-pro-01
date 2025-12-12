@@ -20,12 +20,10 @@ FROM node:18-alpine
 
 WORKDIR /app
 
-# Install serve to run production build
-RUN npm install -g serve
-
-# Copy built app from builder
-COPY --from=builder /app/dist /app/dist
+# Copy entire app directory from builder (includes node_modules and source)
+COPY --from=builder /app /app
 
 EXPOSE 5173
 
-CMD ["serve", "-s", "dist", "-l", "5173"]
+# Run in dev mode with HMR
+CMD ["npm", "run", "dev", "--", "--host", "0.0.0.0"]

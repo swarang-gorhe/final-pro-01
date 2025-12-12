@@ -18,9 +18,12 @@ export default function TestLibrary() {
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState<string>("all");
 
-  // Fetch tests on mount
+  // Fetch tests on mount - always fetch fresh from API
   useEffect(() => {
-    fetchTests();
+    const loadTests = async () => {
+      await fetchTests();
+    };
+    loadTests();
   }, [fetchTests]);
 
   const filteredTests = tests.filter((test) => {
@@ -87,9 +90,9 @@ export default function TestLibrary() {
         <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
           {filteredTests.map((test) => (
             <TestCard
-              key={test.id}
+              key={test.test_id}
               test={test}
-              onDelete={() => deleteTest(test.id)}
+              onDelete={() => deleteTest(test.test_id)}
             />
           ))}
         </div>

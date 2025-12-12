@@ -2,7 +2,7 @@ import { Outlet, Navigate } from "react-router-dom";
 import { useAuthStore } from "@/store/authStore";
 import { AdminSidebar } from "./AdminSidebar";
 
-export function AdminLayout() {
+function AdminLayout() {
   const { isAuthenticated, user } = useAuthStore();
 
   if (!isAuthenticated) {
@@ -24,3 +24,6 @@ export function AdminLayout() {
     </div>
   );
 }
+
+export { AdminLayout };
+export default AdminLayout;

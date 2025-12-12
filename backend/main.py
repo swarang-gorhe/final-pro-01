@@ -36,11 +36,14 @@ except ImportError:
 
 # Import token manager
 try:
-    from token_manager import CandidateTokenManager
+    from backend.token_manager import CandidateTokenManager
 except ImportError:
-    CandidateTokenManager = None
-    logger_init = logging.getLogger(__name__)
-    logger_init.warning("token_manager module not found, token features will be limited")
+    try:
+        from token_manager import CandidateTokenManager
+    except ImportError:
+        CandidateTokenManager = None
+        logger_init = logging.getLogger(__name__)
+        logger_init.warning("token_manager module not found, token features will be limited")
 
 # ---------- Logging ----------
 logging.basicConfig(format="%(asctime)s - %(levelname)s - %(message)s", level=logging.INFO)
@@ -110,13 +113,44 @@ def get_db_connection():
         return conn
     except Exception as e:
         logger.error(f"Error connecting to PostgreSQL: {e}")
-        raise HTTPException(status_code=500, detail="Database connection failed")
+        return None
 
 # ---------- MongoDB Connection ----------
 def get_mongo_db():
     try:
-        mongo_url = os.getenv("MONGO_URL", "mongodb://localhost:27017")
-        client = MongoClient(mongo_url)
+        from urllib.parse import quote_plus
+        mongo_url = os.getenv("MONGO_URL")
+        
+        if mongo_url:
+            # If URL is already properly formatted, use it directly
+            # Otherwise, extract credentials and encode them
+            if "mongodb://" in mongo_url and "@" in mongo_url:
+                # URL format: mongodb://user:pass@host:port
+                # Check if it's already encoded by looking for %
+                if "%40" in mongo_url or "%3A" in mongo_url:
+                    # Already encoded
+                    client = MongoClient(mongo_url, serverSelectionTimeoutMS=5000)
+                else:
+                    # Need to encode - split and rebuild
+                    import re
+                    match = re.match(r'mongodb://([^:]+):([^@]+)@(.+)', mongo_url)
+                    if match:
+                        user, passwd, host_port = match.groups()
+                        encoded_user = quote_plus(user)
+                        encoded_pass = quote_plus(passwd)
+                        encoded_url = f"mongodb://{encoded_user}:{encoded_pass}@{host_port}"
+                        client = MongoClient(encoded_url, serverSelectionTimeoutMS=5000)
+                    else:
+                        client = MongoClient(mongo_url, serverSelectionTimeoutMS=5000)
+            else:
+                client = MongoClient(mongo_url, serverSelectionTimeoutMS=5000)
+        else:
+            # Default: connect to Docker MongoDB with auth
+            # Docker MongoDB: admin:admin@123
+            encoded_pass = quote_plus("admin@123")
+            mongo_url = f"mongodb://admin:{encoded_pass}@localhost:27017/?authSource=admin"
+            client = MongoClient(mongo_url, serverSelectionTimeoutMS=5000)
+        
         dbname = os.getenv("MONGO_DB", "talentshire")
         db = client[dbname]
         return db
@@ -153,8 +187,8 @@ class AssignmentStatusEnum(str, Enum):
 
 # ---------- Pydantic Models ----------
 class FilterRequest(BaseModel):
-    language: LanguageEnum
-    difficulty_level: DifficultyEnum
+    language: Optional[LanguageEnum] = None
+    difficulty_level: Optional[DifficultyEnum] = None
 
 class CodingFilterRequest(BaseModel):
     """Filter request for coding questions with optional keyword matching"""
@@ -183,7 +217,9 @@ class TestQuestionCreate(BaseModel):
 
 class TestAssignmentCreate(BaseModel):
     test_id: uuid.UUID
-    candidate_id: uuid.UUID
+    candidate_id: uuid.UUID = None
+    candidate_email: str = None
+    candidate_name: str = None
     scheduled_start_time: datetime = None
     scheduled_end_time: datetime = None
 
@@ -322,42 +358,70 @@ def create_test_question(db_conn, test_id: uuid.UUID, test_question: TestQuestio
     try:
         cur = db_conn.cursor()
         cur.execute("""
-            INSERT INTO test_questions (id, test_id, question_id, question_type, order_index)
+            INSERT INTO test_questions (test_question_id, test_id, question_id, question_type, order_index)
             VALUES (%s, %s, %s, %s, %s)
-            RETURNING id;
+            RETURNING test_question_id;
         """, (uuid.uuid4(), test_id, test_question.question_id, test_question.question_type.value, test_question.order_index))
         question_id = cur.fetchone()[0]
         db_conn.commit()
         cur.close()
-        return {"id": question_id, "test_id": test_id}
+        return {"test_question_id": str(question_id), "test_id": str(test_id)}
     except Exception as e:
         logger.error(f"Error creating test question: {e}")
-        raise HTTPException(status_code=500, detail="Error creating test question")
+        raise HTTPException(status_code=500, detail=f"Error creating test question: {str(e)}")
 
 # ---- Admin Panel + Mapping Service (Swarang + Harsh P) ----
 def assign_test_to_candidate(db_conn, assignment: TestAssignmentCreate):
     try:
         cur = db_conn.cursor()
-        # Ensure candidate exists; create if needed
-        cur.execute("SELECT candidate_id FROM candidates WHERE candidate_id = %s;", (assignment.candidate_id,))
-        if not cur.fetchone():
-            cur.execute(
-                "INSERT INTO candidates (candidate_id, email) VALUES (%s, %s);",
-                (assignment.candidate_id, f"candidate-{assignment.candidate_id}@local")
-            )
         
+        # Determine candidate_id
+        if assignment.candidate_id:
+            candidate_id = assignment.candidate_id
+        elif assignment.candidate_email:
+            # Look up by email first
+            cur.execute("SELECT user_id FROM users WHERE email = %s;", (assignment.candidate_email,))
+            result = cur.fetchone()
+            if result:
+                candidate_id = result[0]
+            else:
+                # Create new candidate
+                candidate_id = uuid.uuid4()
+                email = assignment.candidate_email
+                name = assignment.candidate_name or "Candidate"
+                cur.execute(
+                    "INSERT INTO users (user_id, email, full_name, role) VALUES (%s, %s, %s, 'candidate');",
+                    (candidate_id, email, name)
+                )
+        else:
+            raise ValueError("Either candidate_id or candidate_email must be provided")
+        
+        # Check if assignment already exists
+        cur.execute(
+            "SELECT assignment_id FROM test_assignments WHERE test_id = %s AND candidate_id = %s;",
+            (assignment.test_id, candidate_id)
+        )
+        existing = cur.fetchone()
+        if existing:
+            # Return existing assignment
+            db_conn.commit()
+            cur.close()
+            return {"assignment_id": str(existing[0]), "candidate_id": str(candidate_id)}
+        
+        # Create new assignment with correct column names and enum value
         cur.execute("""
-            INSERT INTO test_assignments (assignment_id, test_id, candidate_id, status, assigned_at, scheduled_start_time, scheduled_end_time)
-            VALUES (%s, %s, %s, %s, CURRENT_TIMESTAMP, %s, %s)
+            INSERT INTO test_assignments (assignment_id, test_id, candidate_id, status, created_at, scheduled_start_time, scheduled_end_time)
+            VALUES (%s, %s, %s, 'pending', CURRENT_TIMESTAMP, %s, %s)
             RETURNING assignment_id;
-        """, (uuid.uuid4(), assignment.test_id, assignment.candidate_id, "ASSIGNED", assignment.scheduled_start_time, assignment.scheduled_end_time))
+        """, (uuid.uuid4(), assignment.test_id, candidate_id, assignment.scheduled_start_time, assignment.scheduled_end_time))
         assignment_id = cur.fetchone()[0]
         db_conn.commit()
         cur.close()
-        return {"assignment_id": assignment_id}
+        return {"assignment_id": str(assignment_id), "candidate_id": str(candidate_id)}
     except Exception as e:
         logger.error(f"Error assigning test: {e}")
-        raise HTTPException(status_code=500, detail="Error assigning test")
+        db_conn.rollback()
+        raise HTTPException(status_code=500, detail=f"Error assigning test: {str(e)}")
 
 def get_assignments_for_test(db_conn, test_id: uuid.UUID):
     try:
@@ -402,20 +466,54 @@ def submit_test_answer(db_conn, answer: TestAnswerCreate):
         raise HTTPException(status_code=500, detail="Error submitting test answer")
 
 # ---- MCQ Filter Service ----
-def fetch_mcqs(language: str, difficulty: str):
+def fetch_mcqs(language: Optional[str] = None, difficulty: Optional[str] = None):
     try:
         conn = get_db_connection()
+        if conn is None:
+            logger.error("Database connection is None!")
+            return []
+        
         cur = conn.cursor()
-        cur.execute("""
-            SELECT question_id, question_text, option_a, option_b, option_c, option_d, correct_answer
-            FROM mcq_questions
-            WHERE language = %s AND difficulty = %s
-            ORDER BY question_id;
-        """, (language, difficulty))
+        
+        # Build query based on provided filters
+        query = "SELECT question_id, question_text, option_a, option_b, option_c, option_d, correct_answer, difficulty, tags, marks FROM mcq_questions"
+        params = []
+        
+        if language and difficulty:
+            query += " WHERE language = %s AND difficulty = %s"
+            params = [language, difficulty]
+        elif language:
+            query += " WHERE language = %s"
+            params = [language]
+        elif difficulty:
+            query += " WHERE difficulty = %s"
+            params = [difficulty]
+        
+        query += " ORDER BY question_id;"
+        
+        logger.info(f"Executing MCQ query: {query} with params: {params}")
+        cur.execute(query, params)
         rows = cur.fetchall()
-        mcqs = [{"question_id": str(r[0]), "question_text": r[1], "option_a": r[2], "option_b": r[3], "option_c": r[4], "option_d": r[5], "correct_answer": r[6]} for r in rows]
+        logger.info(f"Query returned {len(rows)} rows")
+        
+        mcqs = [
+            {
+                "question_id": str(r[0]), 
+                "question_text": r[1], 
+                "option_a": r[2], 
+                "option_b": r[3], 
+                "option_c": r[4], 
+                "option_d": r[5], 
+                "correct_answer": r[6],
+                "difficulty": r[7],
+                "tags": r[8] if r[8] else [],
+                "marks": r[9] if r[9] else 1
+            } 
+            for r in rows
+        ]
         cur.close()
         conn.close()
+        logger.info(f"Returning {len(mcqs)} MCQs")
         return mcqs
     except Exception as e:
         logger.error(f"Error fetching MCQs: {e}")
@@ -446,13 +544,20 @@ def fetch_coding_questions(title: Optional[str] = None, labels: Optional[List[st
         if len(query["$or"]) == 0:
             query = {}
         
-        # Execute query and hide MongoDB _id
-        results = list(collection.find(query, {"_id": 0}))
+        # Execute query
+        results = list(collection.find(query))
+        
+        # Convert MongoDB _id to question_id for API response
+        for doc in results:
+            if "_id" in doc:
+                doc["question_id"] = str(doc["_id"])
+                del doc["_id"]
+        
         return results
         
     except Exception as e:
-        logger.error(f"Error fetching coding questions: {e}")
-        raise HTTPException(status_code=500, detail="Error fetching coding questions")
+        logger.error(f"Error fetching coding questions (MongoDB may not be available): {e}")
+        return []  # Return empty list instead of raising exception
 
 # ---- Keyword-based Question Recommendation ----
 def extract_keywords(text: str) -> List[str]:
@@ -558,6 +663,9 @@ def health_check():
 def login_endpoint(request: LoginRequest):
     """Simple login endpoint - accepts demo credentials and creates JWT token"""
     conn = get_db_connection()
+    if not conn:
+        raise HTTPException(status_code=500, detail="Database connection failed")
+    
     try:
         # Get or create user
         user_id, email = get_or_create_user(conn, request.email, request.email.split('@')[0])
@@ -578,31 +686,72 @@ def login_endpoint(request: LoginRequest):
                 }
             }
         }
+    except HTTPException:
+        raise
     except Exception as e:
         logger.error(f"Login error: {e}")
-        return {"success": False, "error": "Login failed"}
+        raise HTTPException(status_code=500, detail=str(e))
     finally:
-        conn.close()
+        try:
+            if conn:
+                conn.close()
+        except:
+            pass
 
 @app.post("/api/auth/token-login", status_code=200)
 def token_login_endpoint(request: TokenLoginRequest):
-    """Token-based login for candidates with shared token"""
+    """Token-based login for candidates - supports both JWT tokens and candidate access tokens"""
     try:
-        payload = verify_jwt_token(request.token)
-        user_id = payload.get("user_id")
-        email = payload.get("email")
-        
-        return {
-            "success": True,
-            "data": {
-                "user": {
-                    "user_id": user_id,
-                    "email": email,
-                    "full_name": email.split('@')[0] if email else "Candidate",
-                    "role": "candidate"
+        # First try to verify as JWT token
+        try:
+            payload = verify_jwt_token(request.token)
+            user_id = payload.get("user_id")
+            email = payload.get("email")
+            
+            return {
+                "success": True,
+                "data": {
+                    "user": {
+                        "user_id": user_id,
+                        "id": user_id,
+                        "email": email,
+                        "full_name": email.split('@')[0] if email else "Candidate",
+                        "role": "candidate"
+                    }
                 }
             }
-        }
+        except:
+            pass
+        
+        # If JWT fails, try as candidate access token
+        if CandidateTokenManager:
+            conn = get_db_connection()
+            token_manager = CandidateTokenManager(conn)
+            token_info = token_manager.validate_token(request.token)
+            
+            if token_info:
+                # Generate session token for this candidate
+                session_token = generate_jwt_token(
+                    str(token_info['candidate_id']),
+                    token_info['candidate_email']
+                )
+                
+                return {
+                    "success": True,
+                    "data": {
+                        "token": session_token,
+                        "user": {
+                            "user_id": str(token_info['candidate_id']),
+                            "id": str(token_info['candidate_id']),
+                            "email": token_info['candidate_email'],
+                            "full_name": token_info['candidate_email'].split('@')[0],
+                            "role": "candidate",
+                            "test_id": str(token_info['test_id'])
+                        }
+                    }
+                }
+        
+        return {"success": False, "error": "Invalid token"}
     except Exception as e:
         logger.error(f"Token login error: {e}")
         return {"success": False, "error": "Invalid token"}
@@ -680,13 +829,22 @@ def get_test_api(test_id: uuid.UUID):
     try:
         conn = get_db_connection()
         cur = conn.cursor()
-        cur.execute("SELECT test_id, test_name, duration_minutes, status, created_at FROM tests WHERE test_id = %s", (test_id,))
+        cur.execute("SELECT test_id, test_name, description, duration_minutes, status, total_marks, passing_marks, created_at FROM tests WHERE test_id = %s", (test_id,))
         row = cur.fetchone()
         cur.close()
         conn.close()
         if not row:
             return {"success": False, "error": "Test not found"}
-        return {"success": True, "data": {"test_id": str(row[0]), "test_name": row[1], "duration_minutes": row[2], "status": row[3], "created_at": row[4].isoformat() if row[4] else None}}
+        return {"success": True, "data": {
+            "test_id": str(row[0]), 
+            "test_name": row[1], 
+            "description": row[2],
+            "duration_minutes": row[3], 
+            "status": row[4], 
+            "total_marks": row[5] or 100,
+            "passing_marks": row[6] or 50,
+            "created_at": row[7].isoformat() if row[7] else None
+        }}
     except Exception as e:
         logger.error(f"Error fetching test: {e}")
         return {"success": False, "error": "Error fetching test"}
@@ -738,7 +896,7 @@ def get_candidate_assignments_api(candidate_id: uuid.UUID):
     try:
         conn = get_db_connection()
         cur = conn.cursor()
-        cur.execute("SELECT assignment_id, test_id, status, scheduled_start_time, scheduled_end_time FROM test_assignments WHERE candidate_id = %s ORDER BY assigned_at DESC", (candidate_id,))
+        cur.execute("SELECT assignment_id, test_id, status, scheduled_start_time, scheduled_end_time FROM test_assignments WHERE candidate_id = %s ORDER BY created_at DESC", (candidate_id,))
         rows = cur.fetchall()
         cur.close()
         conn.close()
@@ -763,8 +921,9 @@ def assign_test_api(assignment: TestAssignmentCreate):
     return {"success": True, "data": result}
 
 
-@app.get("/api/assignments/{test_id}")
-def get_assignments_api(test_id: uuid.UUID):
+@app.get("/api/tests/{test_id}/assignments")
+def get_test_assignments_api(test_id: uuid.UUID):
+    """Get all assignments for a specific test"""
     conn = get_db_connection()
     result = get_assignments_for_test(conn, test_id)
     return {"success": True, "data": result}
@@ -777,9 +936,143 @@ def submit_answer_api(answer: TestAnswerCreate):
     return {"success": True, "data": result}
 
 
+class BulkAnswerSubmission(BaseModel):
+    assignment_id: uuid.UUID
+    mcq_answers: list = []
+    coding_answers: list = []
+
+@app.post("/api/assignments/{assignment_id}/submit", status_code=201)
+def submit_test_with_answers(assignment_id: uuid.UUID, submission: BulkAnswerSubmission):
+    """Submit all answers and generate report in one call"""
+    try:
+        conn = get_db_connection()
+        cur = conn.cursor()
+        
+        # Get assignment info
+        cur.execute(
+            "SELECT test_id, candidate_id FROM test_assignments WHERE assignment_id = %s;",
+            (assignment_id,)
+        )
+        assign_row = cur.fetchone()
+        if not assign_row:
+            raise HTTPException(status_code=404, detail="Assignment not found")
+        
+        test_id, candidate_id = assign_row
+        
+        # Get correct answers for MCQs
+        cur.execute("""
+            SELECT tq.question_id::text, mq.correct_answer, COALESCE(tq.marks, mq.marks, 1) as marks
+            FROM test_questions tq
+            JOIN mcq_questions mq ON tq.question_id = mq.question_id::text
+            WHERE tq.test_id = %s AND tq.question_type = 'multiple_choice';
+        """, (test_id,))
+        mcq_correct = {str(r[0]): {'answer': r[1], 'marks': r[2]} for r in cur.fetchall()}
+        
+        # Get coding questions marks
+        cur.execute("""
+            SELECT tq.question_id::text, COALESCE(tq.marks, 10) as marks
+            FROM test_questions tq
+            WHERE tq.test_id = %s AND tq.question_type = 'coding';
+        """, (test_id,))
+        coding_marks = {str(r[0]): r[1] for r in cur.fetchall()}
+        
+        total_score = 0
+        total_max = 0
+        mcq_correct_count = 0
+        
+        # Submit MCQ answers
+        for mcq in submission.mcq_answers:
+            question_id = mcq.get('questionId')
+            selected_option = mcq.get('selectedOption')
+            
+            if question_id and selected_option is not None:
+                correct_info = mcq_correct.get(question_id, {'answer': None, 'marks': 1})
+                # Convert option index to letter (0=A, 1=B, etc.)
+                option_letter = chr(65 + selected_option) if isinstance(selected_option, int) else selected_option
+                is_correct = option_letter == correct_info['answer']
+                score = correct_info['marks'] if is_correct else 0
+                
+                if is_correct:
+                    mcq_correct_count += 1
+                total_score += score
+                total_max += correct_info['marks']
+                
+                cur.execute("""
+                    INSERT INTO test_answers (answer_id, assignment_id, test_id, question_id, question_type, candidate_id, selected_option, is_correct_mcq, score, max_score)
+                    VALUES (%s, %s, %s, %s, 'multiple_choice', %s, %s, %s, %s, %s)
+                    ON CONFLICT DO NOTHING;
+                """, (uuid.uuid4(), assignment_id, test_id, question_id, candidate_id, option_letter, is_correct, score, correct_info['marks']))
+        
+        # Submit coding answers
+        for coding in submission.coding_answers:
+            question_id = coding.get('questionId')
+            code = coding.get('code', '')
+            language = coding.get('language', 'python')
+            
+            if question_id:
+                marks = coding_marks.get(question_id, 10)
+                total_max += marks
+                # For now, award partial marks for any code submitted
+                score = marks * 0.5 if code and len(code.strip()) > 10 else 0
+                total_score += score
+                
+                # Map language to enum (DB uses capitalized values)
+                lang_map = {'python': 'Python', 'javascript': 'JavaScript', 'java': 'Java', 'cpp': 'C++', 'c': 'C#', 'sql': 'SQL', 'pyspark': 'PySpark'}
+                lang_enum = lang_map.get(language.lower(), 'Python')
+                
+                cur.execute("""
+                    INSERT INTO test_answers (answer_id, assignment_id, test_id, question_id, question_type, candidate_id, code, language, score, max_score)
+                    VALUES (%s, %s, %s, %s, 'coding', %s, %s, %s, %s, %s)
+                    ON CONFLICT DO NOTHING;
+                """, (uuid.uuid4(), assignment_id, test_id, question_id, candidate_id, code, lang_enum, score, marks))
+        
+        # Update assignment status
+        cur.execute("""
+            UPDATE test_assignments 
+            SET status = 'completed', submitted_at = CURRENT_TIMESTAMP, score = %s
+            WHERE assignment_id = %s;
+        """, (total_score, assignment_id))
+        
+        # Calculate percentage
+        percentage = (total_score / max(total_max, 1)) * 100 if total_max > 0 else 0
+        
+        # Create report
+        report_id = uuid.uuid4()
+        duration_seconds = 0  # Will be set when test actually has timed data
+        cur.execute("""
+            INSERT INTO candidate_reports (report_id, candidate_id, test_id, total_score, total_max, percentage, duration_seconds, status, created_at)
+            VALUES (%s, %s, %s, %s, %s, %s, %s, 'completed', CURRENT_TIMESTAMP)
+            RETURNING report_id;
+        """, (report_id, candidate_id, test_id, total_score, total_max, percentage, duration_seconds))
+        
+        conn.commit()
+        cur.close()
+        conn.close()
+        
+        return {
+            "success": True,
+            "data": {
+                "assignment_id": str(assignment_id),
+                "report_id": str(report_id),
+                "total_score": total_score,
+                "total_max": total_max,
+                "percentage": round(percentage, 2),
+                "mcq_correct": mcq_correct_count,
+                "mcq_total": len(submission.mcq_answers),
+            }
+        }
+    except HTTPException:
+        raise
+    except Exception as e:
+        logger.error(f"Error submitting test: {e}")
+        return {"success": False, "error": f"Error submitting test: {str(e)}"}
+
+
 @app.post("/api/filter_mcqs")
 def filter_mcqs_api(filters: FilterRequest):
-    mcqs = fetch_mcqs(filters.language.value, filters.difficulty_level.value)
+    language = filters.language.value if filters.language else None
+    difficulty = filters.difficulty_level.value if filters.difficulty_level else None
+    mcqs = fetch_mcqs(language, difficulty)
     if not mcqs:
         raise HTTPException(status_code=404, detail="No MCQs found with these filters.")
     return {"success": True, "data": mcqs}
@@ -848,6 +1141,95 @@ def extract_keywords_api(request: dict):
         logger.error(f"Error extracting keywords: {e}")
         return {"success": False, "error": str(e)}
 
+
+# ---- Code Execution ----
+class CodeExecutionRequest(BaseModel):
+    code: str
+    language: str = "python"
+    stdin: str = ""
+
+@app.post("/api/execute-code")
+def execute_code_endpoint(request: CodeExecutionRequest):
+    """Execute code and return output - for testing code during exam"""
+    try:
+        import subprocess
+        import tempfile
+        import os
+        
+        code = request.code
+        language = request.language.lower()
+        stdin = request.stdin
+        
+        if language in ["python", "python3"]:
+            # Create temp file for Python code
+            with tempfile.NamedTemporaryFile(mode='w', suffix='.py', delete=False) as f:
+                f.write(code)
+                temp_file = f.name
+            
+            try:
+                result = subprocess.run(
+                    ['python3', temp_file],
+                    input=stdin,
+                    capture_output=True,
+                    text=True,
+                    timeout=10  # 10 second timeout
+                )
+                output = result.stdout
+                error = result.stderr
+                
+                return {
+                    "success": True,
+                    "data": {
+                        "output": output,
+                        "stdout": output,
+                        "stderr": error,
+                        "exit_code": result.returncode
+                    }
+                }
+            finally:
+                os.unlink(temp_file)
+        
+        elif language in ["javascript", "js", "node"]:
+            with tempfile.NamedTemporaryFile(mode='w', suffix='.js', delete=False) as f:
+                f.write(code)
+                temp_file = f.name
+            
+            try:
+                result = subprocess.run(
+                    ['node', temp_file],
+                    input=stdin,
+                    capture_output=True,
+                    text=True,
+                    timeout=10
+                )
+                output = result.stdout
+                error = result.stderr
+                
+                return {
+                    "success": True,
+                    "data": {
+                        "output": output,
+                        "stdout": output,
+                        "stderr": error,
+                        "exit_code": result.returncode
+                    }
+                }
+            finally:
+                os.unlink(temp_file)
+        
+        else:
+            return {
+                "success": False,
+                "error": f"Unsupported language: {language}. Supported: python, javascript"
+            }
+            
+    except subprocess.TimeoutExpired:
+        return {"success": False, "error": "Code execution timed out (10s limit)"}
+    except Exception as e:
+        logger.error(f"Code execution error: {e}")
+        return {"success": False, "error": str(e)}
+
+
 # ---- Assignment Management ----
 @app.patch("/api/assignments/{assignment_id}/start")
 def start_assignment_endpoint(assignment_id: uuid.UUID):
@@ -878,7 +1260,7 @@ def end_assignment_endpoint(assignment_id: uuid.UUID):
         cur = conn.cursor()
         cur.execute(
             "UPDATE test_assignments SET status = %s, submitted_at = CURRENT_TIMESTAMP WHERE assignment_id = %s RETURNING assignment_id, status;",
-            ("COMPLETED", assignment_id)
+            ("completed", assignment_id)
         )
         row = cur.fetchone()
         conn.commit()
@@ -933,26 +1315,28 @@ def get_test_questions_endpoint(test_id: uuid.UUID):
         conn = get_db_connection()
         cur = conn.cursor()
         
-        # Fetch MCQ questions for this test
+        # Fetch MCQ questions for this test from PostgreSQL
+        # Cast question_id to text for comparison since we changed column type
         cur.execute("""
             SELECT mq.question_id, mq.question_text, mq.option_a, mq.option_b, mq.option_c, mq.option_d,
-                   mq.correct_answer, mq.difficulty, mq.marks
+                   mq.correct_answer, mq.difficulty, COALESCE(mq.marks, tq.marks, 1) as marks
             FROM test_questions tq
-            JOIN mcq_questions mq ON tq.question_id = mq.question_id
+            JOIN mcq_questions mq ON tq.question_id = mq.question_id::text
             WHERE tq.test_id = %s AND tq.question_type = 'multiple_choice'
             ORDER BY tq.order_index;
         """, (test_id,))
         mcq_rows = cur.fetchall()
         
-        # Fetch coding questions for this test
+        # Get coding question IDs and marks from test_questions
         cur.execute("""
-            SELECT cq.question_id, cq.title, cq.description, cq.difficulty, cq.language, cq.marks
+            SELECT tq.question_id, COALESCE(tq.marks, 10) as marks
             FROM test_questions tq
-            JOIN coding_questions cq ON tq.question_id = cq.question_id
             WHERE tq.test_id = %s AND tq.question_type = 'coding'
             ORDER BY tq.order_index;
         """, (test_id,))
-        coding_rows = cur.fetchall()
+        coding_question_refs = cur.fetchall()
+        coding_question_ids = [r[0] for r in coding_question_refs]
+        coding_marks_map = {r[0]: r[1] for r in coding_question_refs}
         
         # Fetch test metadata
         cur.execute(
@@ -981,17 +1365,47 @@ def get_test_questions_endpoint(test_id: uuid.UUID):
             for r in mcq_rows
         ]
         
-        coding_questions = [
-            {
-                "question_id": str(r[0]),
-                "title": r[1],
-                "description": r[2],
-                "difficulty": r[3],
-                "language": r[4],
-                "marks": r[5],
-            }
-            for r in coding_rows
-        ]
+        # Fetch coding questions from MongoDB
+        coding_questions = []
+        if coding_question_ids:
+            try:
+                db = get_mongo_db()
+                collection = db["coding_questions"]
+                
+                # Convert IDs to appropriate types for MongoDB query
+                # MongoDB _id can be ObjectId, string, or integer
+                query_ids = []
+                for qid in coding_question_ids:
+                    if qid:
+                        # Try integer first (MongoDB uses _id: 2, not "_id": "2")
+                        try:
+                            query_ids.append(int(qid))
+                        except (ValueError, TypeError):
+                            query_ids.append(qid)  # Keep as string
+                
+                logger.info(f"Querying MongoDB for coding questions with IDs: {query_ids}")
+                
+                # Find by _id (which can be int or string)
+                mongo_questions = list(collection.find({"_id": {"$in": query_ids}}))
+                logger.info(f"Found {len(mongo_questions)} coding questions from MongoDB")
+                
+                for q in mongo_questions:
+                    qid = str(q.get("_id"))
+                    coding_questions.append({
+                        "question_id": qid,
+                        "title": q.get("title", ""),
+                        "description": q.get("description", ""),
+                        "difficulty": q.get("difficulty", "Easy"),
+                        "language": q.get("language", "python"),
+                        "marks": coding_marks_map.get(qid, 10),
+                        "sample_input": q.get("sample input", q.get("sample_input", "")),
+                        "sample_output": q.get("sample output", q.get("sample_output", "")),
+                        "test_cases": q.get("test_cases", []),
+                        "constraints": q.get("constraints", ""),
+                        "labels": q.get("label", q.get("labels", [])),
+                    })
+            except Exception as e:
+                logger.error(f"Error fetching coding questions from MongoDB: {e}")
         
         return {
             "success": True,
@@ -1044,6 +1458,375 @@ def get_assignment_answers_endpoint(assignment_id: uuid.UUID):
         return {"success": False, "error": "Error fetching answers"}
 
 # ---- Reports ----
+@app.get("/api/reports")
+def list_all_reports():
+    """List all completed test reports for admin dashboard"""
+    try:
+        conn = get_db_connection()
+        cur = conn.cursor()
+        
+        # Get all reports with candidate and test details
+        cur.execute("""
+            SELECT 
+                cr.report_id,
+                cr.candidate_id,
+                cr.test_id,
+                cr.total_score,
+                cr.total_max,
+                cr.percentage,
+                cr.duration_seconds,
+                cr.status,
+                cr.created_at,
+                u.full_name as candidate_name,
+                u.email as candidate_email,
+                t.test_name,
+                ta.assignment_id,
+                ta.started_at,
+                ta.submitted_at
+            FROM candidate_reports cr
+            JOIN users u ON cr.candidate_id = u.user_id
+            JOIN tests t ON cr.test_id = t.test_id
+            LEFT JOIN test_assignments ta ON ta.candidate_id = cr.candidate_id AND ta.test_id = cr.test_id
+            ORDER BY cr.created_at DESC;
+        """)
+        rows = cur.fetchall()
+        cur.close()
+        conn.close()
+        
+        reports = []
+        for row in rows:
+            reports.append({
+                "report_id": str(row[0]),
+                "candidate_id": str(row[1]),
+                "test_id": str(row[2]),
+                "total_score": row[3],
+                "total_max": row[4],
+                "percentage": row[5],
+                "duration_seconds": row[6],
+                "status": row[7],
+                "created_at": row[8].isoformat() if row[8] else None,
+                "candidate_name": row[9],
+                "candidate_email": row[10],
+                "test_name": row[11],
+                "assignment_id": str(row[12]) if row[12] else None,
+                "started_at": row[13].isoformat() if row[13] else None,
+                "completed_at": row[14].isoformat() if row[14] else None  # This is submitted_at from DB
+            })
+        
+        return {"success": True, "data": reports, "count": len(reports)}
+    except Exception as e:
+        logger.error(f"Error listing reports: {e}")
+        return {"success": False, "error": f"Error listing reports: {str(e)}"}
+
+@app.get("/api/reports/{report_id}/detail")
+def get_report_detail(report_id: uuid.UUID):
+    """Get detailed report with all answers for a specific report"""
+    try:
+        conn = get_db_connection()
+        cur = conn.cursor()
+        
+        # Get report basic info
+        cur.execute("""
+            SELECT 
+                cr.report_id, cr.candidate_id, cr.test_id, cr.total_score, cr.total_max, 
+                cr.percentage, cr.duration_seconds, cr.status, cr.created_at,
+                u.full_name as candidate_name, u.email as candidate_email,
+                t.test_name
+            FROM candidate_reports cr
+            JOIN users u ON cr.candidate_id = u.user_id
+            JOIN tests t ON cr.test_id = t.test_id
+            WHERE cr.report_id = %s;
+        """, (report_id,))
+        report_row = cur.fetchone()
+        
+        if not report_row:
+            raise HTTPException(status_code=404, detail="Report not found")
+        
+        candidate_id = report_row[1]
+        test_id = report_row[2]
+        
+        # Get assignment info
+        cur.execute("""
+            SELECT assignment_id, started_at, submitted_at
+            FROM test_assignments
+            WHERE candidate_id = %s AND test_id = %s;
+        """, (candidate_id, test_id))
+        assignment_row = cur.fetchone()
+        
+        # Get all answers for this candidate and test
+        cur.execute("""
+            SELECT 
+                ta.question_id, ta.question_type, ta.selected_option, ta.code, 
+                ta.is_correct_mcq, ta.score, ta.submitted_at
+            FROM test_answers ta
+            WHERE ta.candidate_id = %s AND ta.test_id = %s;
+        """, (candidate_id, test_id))
+        answer_rows = cur.fetchall()
+        
+        # Get MCQ questions for this test with correct answers
+        cur.execute("""
+            SELECT 
+                tq.question_id::text, tq.marks, m.question_text, 
+                ARRAY[m.option_a, m.option_b, m.option_c, m.option_d] as options, 
+                m.correct_answer, m.difficulty
+            FROM test_questions tq
+            JOIN mcq_questions m ON tq.question_id = m.question_id::text
+            WHERE tq.test_id = %s AND tq.question_type = 'multiple_choice';
+        """, (test_id,))
+        mcq_questions = cur.fetchall()
+        
+        # Get coding questions for this test
+        cur.execute("""
+            SELECT 
+                tq.question_id::text, tq.marks, tq.question_type
+            FROM test_questions tq
+            WHERE tq.test_id = %s AND tq.question_type = 'coding';
+        """, (test_id,))
+        coding_questions = cur.fetchall()
+        
+        cur.close()
+        conn.close()
+        
+        # Build MCQ results
+        mcq_results = []
+        mcq_correct_count = 0
+        mcq_total_marks = 0
+        mcq_obtained_marks = 0
+        
+        for mcq in mcq_questions:
+            mcq_id = mcq[0]
+            marks = mcq[1]
+            question_text = mcq[2]
+            options = mcq[3]
+            correct_answer = mcq[4]
+            difficulty = mcq[5]
+            mcq_total_marks += marks
+            
+            # Find the answer for this question
+            answer = next((a for a in answer_rows if str(a[0]) == mcq_id), None)
+            selected = answer[2] if answer else None
+            is_correct = answer[4] if answer else False
+            obtained = answer[5] if answer else 0
+            
+            if is_correct:
+                mcq_correct_count += 1
+            mcq_obtained_marks += (obtained or 0)
+            
+            # Convert correct_answer letter to index for frontend (A=0, B=1, etc.)
+            correct_index = ord(correct_answer) - ord('A') if correct_answer else 0
+            selected_index = ord(selected) - ord('A') if selected else None
+            
+            mcq_results.append({
+                "question_id": mcq_id,
+                "question": question_text,
+                "options": options,
+                "correct_answer": correct_index,
+                "selected_answer": selected_index,
+                "is_correct": is_correct,
+                "marks": marks,
+                "marks_obtained": obtained or 0,
+                "difficulty": difficulty
+            })
+        
+        # Build coding results
+        coding_results = []
+        coding_total_marks = 0
+        coding_obtained_marks = 0
+        
+        for coding in coding_questions:
+            coding_id = coding[0]
+            marks = coding[1]
+            coding_total_marks += marks
+            
+            # Find the answer for this question
+            answer = next((a for a in answer_rows if str(a[0]) == coding_id), None)
+            code_answer = answer[3] if answer else None
+            obtained = answer[5] if answer else 0
+            coding_obtained_marks += (obtained or 0)
+            
+            coding_results.append({
+                "question_id": coding_id,
+                "code_submitted": code_answer,
+                "marks": marks,
+                "marks_obtained": obtained or 0
+            })
+        
+        return {
+            "success": True,
+            "data": {
+                "report_id": str(report_row[0]),
+                "candidate_id": str(candidate_id),
+                "candidate_name": report_row[9],
+                "candidate_email": report_row[10],
+                "test_id": str(test_id),
+                "test_name": report_row[11],
+                "total_score": report_row[3],
+                "total_max": report_row[4],
+                "percentage": report_row[5],
+                "duration_seconds": report_row[6],
+                "status": report_row[7],
+                "created_at": report_row[8].isoformat() if report_row[8] else None,
+                "started_at": assignment_row[1].isoformat() if assignment_row and assignment_row[1] else None,
+                "completed_at": assignment_row[2].isoformat() if assignment_row and assignment_row[2] else None,
+                "mcq_summary": {
+                    "total_questions": len(mcq_results),
+                    "correct_answers": mcq_correct_count,
+                    "total_marks": mcq_total_marks,
+                    "obtained_marks": mcq_obtained_marks
+                },
+                "coding_summary": {
+                    "total_questions": len(coding_results),
+                    "total_marks": coding_total_marks,
+                    "obtained_marks": coding_obtained_marks
+                },
+                "mcq_results": mcq_results,
+                "coding_results": coding_results
+            }
+        }
+    except HTTPException:
+        raise
+    except Exception as e:
+        logger.error(f"Error getting report detail: {e}")
+        return {"success": False, "error": f"Error getting report detail: {str(e)}"}
+
+@app.get("/api/reports/{report_id}/download")
+def download_report(report_id: uuid.UUID, format: str = "json"):
+    """Download report in JSON or CSV format"""
+    try:
+        # Get the detailed report
+        detail_response = get_report_detail(report_id)
+        if not detail_response.get("success"):
+            raise HTTPException(status_code=404, detail="Report not found")
+        
+        report_data = detail_response["data"]
+        
+        if format.lower() == "pdf":
+            import os
+            import sys
+            from datetime import datetime
+            
+            # Add the report generator path
+            report_gen_path = os.path.join(os.path.dirname(__file__), '..', 'swarang', 'online_test_report_dashboard', 'backend')
+            if report_gen_path not in sys.path:
+                sys.path.insert(0, report_gen_path)
+            
+            try:
+                from report_generator import generate_pdf_report
+            except ImportError:
+                # Fallback: generate a simple PDF manually
+                logger.warning("report_generator not found, using fallback")
+                from fastapi.responses import Response
+                return Response(
+                    content=f"PDF generation requires reportlab. Report ID: {report_id}",
+                    media_type="text/plain",
+                    headers={"Content-Disposition": f"attachment; filename=report_{report_id}.txt"}
+                )
+            
+            # Prepare data for PDF generator
+            pdf_data = {
+                "candidate": {
+                    "name": report_data.get("candidate_name", ""),
+                    "email": report_data.get("candidate_email", ""),
+                    "id": report_data.get("candidate_id", ""),
+                    "exam": report_data.get("test_name", ""),
+                    "date": report_data.get("completed_at", "")[:10] if report_data.get("completed_at") else "",
+                    "duration": f"{report_data.get('duration_seconds', 0) // 60} minutes" if report_data.get('duration_seconds') else "N/A"
+                },
+                "mcq": {
+                    "marks_obtained": report_data.get("mcq_summary", {}).get("obtained_marks", 0),
+                    "max_marks": report_data.get("mcq_summary", {}).get("total_marks", 0),
+                    "questions": [
+                        {
+                            "question": mcq.get("question", ""),
+                            "given_answer": chr(65 + mcq["selected_answer"]) if mcq.get("selected_answer") is not None else "",
+                            "correct_answer": chr(65 + mcq["correct_answer"]) if mcq.get("correct_answer") is not None else "",
+                            "is_correct": mcq.get("is_correct", False),
+                            "options": mcq.get("options", [])
+                        }
+                        for mcq in report_data.get("mcq_results", [])
+                    ]
+                },
+                "coding": {
+                    "marks_obtained": report_data.get("coding_summary", {}).get("obtained_marks", 0),
+                    "max_marks": report_data.get("coding_summary", {}).get("total_marks", 0),
+                    "questions": [
+                        {
+                            "title": f"Problem {i+1}",
+                            "given_answer": coding.get("code_submitted", ""),
+                            "marks_obtained": coding.get("marks_obtained", 0),
+                            "max_marks": coding.get("marks", 0)
+                        }
+                        for i, coding in enumerate(report_data.get("coding_results", []))
+                    ]
+                },
+                "include_proctoring": False
+            }
+            
+            # Generate PDF
+            os.makedirs("reports", exist_ok=True)
+            pdf_path = f"reports/report_{report_id}.pdf"
+            generate_pdf_report(pdf_data, pdf_path)
+            
+            from fastapi.responses import FileResponse
+            return FileResponse(
+                pdf_path,
+                media_type="application/pdf",
+                filename=f"{report_data.get('candidate_name', 'report')}_{report_data.get('test_name', 'assessment')}.pdf"
+            )
+        
+        elif format.lower() == "csv":
+            import csv
+            import io
+            
+            output = io.StringIO()
+            
+            # Write summary
+            output.write("Assessment Report\n")
+            output.write(f"Candidate,{report_data['candidate_name']}\n")
+            output.write(f"Email,{report_data['candidate_email']}\n")
+            output.write(f"Test,{report_data['test_name']}\n")
+            output.write(f"Overall Score,{report_data['percentage']}%\n")
+            output.write(f"Completed,{report_data['completed_at']}\n\n")
+            
+            # MCQ Results
+            output.write("MCQ Results\n")
+            output.write("Question,Selected,Correct,Result,Marks\n")
+            for mcq in report_data['mcq_results']:
+                output.write(f"\"{mcq['question']}\",{mcq['selected_answer']},{mcq['correct_answer']},{'Correct' if mcq['is_correct'] else 'Incorrect'},{mcq['marks_obtained']}/{mcq['marks']}\n")
+            
+            output.write("\n")
+            output.write(f"MCQ Total,{report_data['mcq_summary']['obtained_marks']}/{report_data['mcq_summary']['total_marks']}\n\n")
+            
+            # Coding Results
+            output.write("Coding Results\n")
+            output.write("Question ID,Marks Obtained,Total Marks\n")
+            for coding in report_data['coding_results']:
+                output.write(f"{coding['question_id']},{coding['marks_obtained']},{coding['marks']}\n")
+            
+            output.write(f"Coding Total,{report_data['coding_summary']['obtained_marks']}/{report_data['coding_summary']['total_marks']}\n")
+            
+            from fastapi.responses import Response
+            return Response(
+                content=output.getvalue(),
+                media_type="text/csv",
+                headers={"Content-Disposition": f"attachment; filename=report_{report_id}.csv"}
+            )
+        
+        # Default: return JSON
+        from fastapi.responses import Response
+        import json
+        return Response(
+            content=json.dumps(report_data, indent=2),
+            media_type="application/json",
+            headers={"Content-Disposition": f"attachment; filename=report_{report_id}.json"}
+        )
+        
+    except HTTPException:
+        raise
+    except Exception as e:
+        logger.error(f"Error downloading report: {e}")
+        return {"success": False, "error": f"Error downloading report: {str(e)}"}
+
 @app.post("/api/reports/{assignment_id}/generate")
 def generate_report_endpoint(assignment_id: uuid.UUID):
     try:
@@ -1209,9 +1992,7 @@ def get_all_coding_questions(limit: int = 100, offset: int = 0):
     """
     try:
         try:
-            from pymongo import MongoClient
-            client = MongoClient("mongodb://localhost:27017")
-            db = client["talentshire"]
+            db = get_mongo_db()
             coding_collection = db["coding_questions"]
             
             # Get total count
@@ -1221,8 +2002,6 @@ def get_all_coding_questions(limit: int = 100, offset: int = 0):
             questions = list(coding_collection.find({}, {"_id": 1, "title": 1, "description": 1, "difficulty": 1, "language": 1, "sample_input": 1, "sample_output": 1, "constraints": 1, "labels": 1})
                             .skip(offset)
                             .limit(limit))
-            
-            client.close()
             
             # Convert ObjectId to string
             for q in questions:
@@ -1270,11 +2049,9 @@ def get_mcq_question(question_id: str):
 def get_coding_question(question_id: str):
     """Get a specific Coding question from MongoDB"""
     try:
-        from pymongo import MongoClient
         from bson import ObjectId
         
-        client = MongoClient("mongodb://localhost:27017")
-        db = client["talentshire"]
+        db = get_mongo_db()
         coding_collection = db["coding_questions"]
         
         # Try as ObjectId first, then as string
@@ -1282,8 +2059,6 @@ def get_coding_question(question_id: str):
             question = coding_collection.find_one({"_id": ObjectId(question_id)})
         except:
             question = coding_collection.find_one({"_id": question_id})
-        
-        client.close()
         
         if not question:
             raise HTTPException(status_code=404, detail="Question not found")
@@ -1370,8 +2145,57 @@ def revoke_candidate_token(token: str):
 
 
 # ============================================================================
-# CANDIDATE TOKEN-BASED LOGIN (Portal: Candidate Exam)
+# CANDIDATE REGISTRATION & TOKEN-BASED LOGIN (Portal: Candidate Exam)
 # ============================================================================
+
+class CandidateRegistrationRequest(BaseModel):
+    full_name: str
+    email: str
+
+@app.post("/api/candidates/register", status_code=201)
+def register_candidate(request: CandidateRegistrationRequest):
+    """
+    Register a new candidate with name and email
+    Returns user_id and generates a login token
+    """
+    try:
+        conn = get_db_connection()
+        cur = conn.cursor()
+        
+        # Check if candidate with email already exists
+        cur.execute("SELECT user_id FROM users WHERE email = %s AND role = 'candidate'", (request.email.lower(),))
+        existing = cur.fetchone()
+        
+        if existing:
+            user_id = str(existing[0])
+        else:
+            # Create new candidate user with empty password
+            user_id = str(uuid.uuid4())
+            cur.execute(
+                "INSERT INTO users (user_id, email, full_name, password_hash, role, is_active) VALUES (%s, %s, %s, %s, 'candidate', true)",
+                (user_id, request.email.lower(), request.full_name, "")
+            )
+            conn.commit()
+        
+        cur.close()
+        conn.close()
+        
+        # Generate JWT token for this candidate
+        token = generate_jwt_token(user_id, request.email.lower())
+        
+        return {
+            "success": True,
+            "data": {
+                "candidate_id": user_id,
+                "token": token,
+                "full_name": request.full_name,
+                "email": request.email.lower()
+            }
+        }
+            
+    except Exception as e:
+        logger.error(f"Error registering candidate: {e}")
+        raise HTTPException(status_code=500, detail=f"Error registering candidate: {str(e)}")
 
 class CandidateTokenLoginRequest(BaseModel):
     token: str
@@ -1423,3 +2247,7 @@ def candidate_token_login(request: CandidateTokenLoginRequest):
     except Exception as e:
         logger.error(f"Error in token login: {e}")
         return {"success": False, "error": "Login failed"}
+
+if __name__ == "__main__":
+    import uvicorn
+    uvicorn.run(app, host="0.0.0.0", port=8000)

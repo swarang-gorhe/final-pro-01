@@ -60,11 +60,21 @@ export const useAuthStore = create<AuthState>()(
         try {
           const response = await authApi.loginWithToken(token);
           if (response.success && response.data) {
-            localStorage.setItem('auth_token', token);
+            // Use new session token if returned, otherwise use the original token
+            const authToken = (response.data as any).token || token;
+            localStorage.setItem('auth_token', authToken);
+            
+            // Ensure user has both id and user_id for compatibility
+            const user = {
+              ...response.data.user,
+              id: response.data.user.user_id || (response.data.user as any).id,
+              user_id: response.data.user.user_id || (response.data.user as any).id,
+            };
+            
             set({
-              user: response.data.user,
+              user: user as any,
               isAuthenticated: true,
-              authToken: token,
+              authToken: authToken,
             });
             return { success: true };
           }

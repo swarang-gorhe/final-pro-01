@@ -38,6 +38,7 @@ interface CandidateTestState {
   
   // Session management
   initSession: (assignmentId: string, testId: string, duration: number, mcqs: MCQQuestion[], codings: CodingQuestion[]) => void;
+  initializeAnswers: (mcqIds: string[], codingQuestions: { id: string; starterCode: string; language: string }[]) => void;
   setState: (state: TestSessionState) => void;
   
   // Navigation
@@ -94,6 +95,32 @@ export const useCandidateTestStore = create<CandidateTestState>((set, get) => ({
         remainingTime: duration * 60, // Convert to seconds
         lastAutosave: null,
       },
+    });
+  },
+
+  initializeAnswers: (mcqIds, codingQuestions) => {
+    set((prev) => {
+      if (!prev.session) return prev;
+      
+      // Only initialize if answers are empty
+      const mcqAnswers: MCQAnswer[] = mcqIds.map((id) => ({
+        questionId: id,
+        selectedOption: null,
+      }));
+      
+      const codingAnswers: CodingAnswer[] = codingQuestions.map((q) => ({
+        questionId: q.id,
+        code: q.starterCode || '',
+        language: q.language || 'python',
+      }));
+      
+      return {
+        session: {
+          ...prev.session,
+          mcqAnswers: prev.session.mcqAnswers.length > 0 ? prev.session.mcqAnswers : mcqAnswers,
+          codingAnswers: prev.session.codingAnswers.length > 0 ? prev.session.codingAnswers : codingAnswers,
+        },
+      };
     });
   },
   
